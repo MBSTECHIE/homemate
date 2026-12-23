@@ -137,6 +137,14 @@
   .iconbtn{background:var(--main-soft);color:var(--main);border:0;border-radius:10px;width:34px;height:34px;cursor:pointer;font-size:16px;flex:none;transition:transform .3s}
   .iconbtn:active{transform:rotate(180deg)}
 
+  /* budget */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:6px}
+  .tile{background:var(--card2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+  .tile span{font-size:12px;color:var(--soft)} .tile b{font-size:19px} .tile small{font-size:11.5px;color:var(--soft)}
+  .tile.big{background:var(--main);color:var(--on-main)} .tile.big span,.tile.big small{color:inherit;opacity:.85} .tile.big b{font-size:22px}
+  .split{display:flex;height:12px;border-radius:8px;overflow:hidden;background:var(--card2)} .split i{display:block;height:100%}
+  .prow{display:grid;grid-template-columns:1fr auto 110px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+  .prow input{padding:7px 9px;text-align:right}
   /* shop */
   .shop ul{padding:0;margin:0}
   .shop li{list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center;box-shadow:var(--shadow)}
@@ -263,11 +271,12 @@
 
   <!-- WEEK -->
   <section id="week">
+    <div class="seg" id="spanSeg" style="max-width:340px"><button data-span="7">📅 Week</button><button data-span="30">🗓️ Month</button></div>
     <div class="row">
-      <button class="btn" id="newPlan">✨ New week plan</button>
+      <button class="btn" id="newPlan">✨ New plan</button>
       <button class="btn light" id="printPlan">🖨 Print</button>
     </div>
-    <p class="note">Breakfast, lunch and dinner for 7 days, following your Family settings. Tap a meal for details, ↻ to change it.</p>
+    <p class="note" id="planNote"></p>
     <div id="planBox"></div>
   </section>
 
@@ -292,12 +301,21 @@
 
   <!-- SHOP -->
   <section id="shop">
+    <div class="box">
+      <h3>💰 Grocery budget</h3>
+      <div class="row" style="margin:10px 0 4px">
+        <select id="citySel" style="flex:1;min-width:180px"></select>
+        <label class="meta" style="display:flex;align-items:center;gap:6px">👪 People <input id="people" type="number" min="1" max="20" style="width:70px"></label>
+      </div>
+      <div id="budgetOut"></div>
+    </div>
     <div class="row">
       <button class="btn" id="copyShop">📋 Copy for WhatsApp</button>
       <button class="btn light" id="printShop">🖨 Print</button>
     </div>
-    <p class="note">What this week's plan needs that is not in your kitchen. Tap "Got it" after buying.</p>
+    <p class="note" id="shopNote"></p>
     <div class="shop" id="shopBox"></div>
+    <details class="box" id="priceBox" style="margin-top:14px"><summary style="cursor:pointer"><b>✏️ Edit prices</b> <span class="meta">to match your local shop</span></summary><div id="priceList"></div></details>
   </section>
 
   <!-- FAMILY -->
@@ -558,7 +576,7 @@ function styleW(d,slot){
 /* ---------- State ---------- */
 const KEY = "what-to-cook-v1";
 const S = Object.assign({have:["onion","tomato","rice","atta","dal","eggs","potato","milk","curd"], favs:[], hist:[], plan:null, custom:[],
-  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[], myIngs:[], theme:null, installHidden:false, mealStyle:"riceLunch"},
+  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[], myIngs:[], theme:null, installHidden:false, mealStyle:"riceLunch", planSpan:7, city:"", people:4, priceEdit:{}},
   JSON.parse(localStorage.getItem(KEY)||"{}"));
 if(S.plan && S.plan.days && S.plan.days[0] && !("breakfast" in S.plan.days[0])) S.plan=null;   // old 2-meal plan
 if(!S.styleV){ S.plan=null; S.styleV=1; }   // re-plan once with the rice/roti rule
@@ -762,95 +780,214 @@ $("myIngForm").onsubmit=e=>{
   $("myIngIn").value=""; kQuery=""; $("kSearch").value=""; save(); renderKitchen(); toast(`${n} added to your kitchen`);
 };
 
-/* ---------- Week plan ---------- */
+/* ---------- Prices (approximate retail, per unit) ----------
+   key: [unit, qty per person per serving (in unit), India base ₹ (Delhi), Gulf base AED (Dubai)] */
+const PRICE = {
+  chicken:["kg",.12,260,20], mutton:["kg",.12,850,45], beef:["kg",.12,400,35], mince:["kg",.1,700,35], fish:["kg",.13,400,30],
+  prawns:["kg",.1,600,45], crab:["kg",.15,450,40], eggs:["pcs",1.5,7,.6],
+  dal:["kg",.04,160,8], moong:["kg",.04,130,8], urad:["kg",.035,150,9], chanadal:["kg",.04,100,7], greengram:["kg",.04,120,8],
+  chana:["kg",.05,110,7], blackchana:["kg",.05,100,7], rajma:["kg",.05,150,9], favabeans:["kg",.06,200,8], soya:["kg",.03,140,12],
+  besan:["kg",.04,100,7], paneer:["kg",.08,420,35],
+  onion:["kg",.08,40,3.5], tomato:["kg",.08,40,5], potato:["kg",.1,35,3], sweetpotato:["kg",.12,60,7], spinach:["kg",.1,60,10],
+  methi:["kg",.05,80,12], cauliflower:["kg",.12,50,7], broccoli:["kg",.1,200,12], okra:["kg",.1,60,10], brinjal:["kg",.12,50,7],
+  peas:["kg",.05,100,8], carrot:["kg",.05,50,4], beans:["kg",.06,70,9], capsicum:["kg",.05,80,8], cabbage:["kg",.08,35,4],
+  mushroom:["kg",.08,250,18], drumstick:["kg",.06,100,12], bottlegourd:["kg",.12,40,6], bittergourd:["kg",.08,60,10],
+  pumpkin:["kg",.12,40,5], beetroot:["kg",.08,50,5], cucumber:["kg",.08,40,5], corn:["kg",.06,120,10],
+  coriander:["kg",.01,100,15], mint:["kg",.01,120,15], lemon:["pcs",.3,5,.5], coconut:["pcs",.12,40,5],
+  rice:["kg",.08,70,7], brownrice:["kg",.08,140,12], atta:["kg",.08,45,4], parotta:["kg",.09,45,4], bread:["kg",.08,100,12],
+  khubz:["kg",.1,120,6], batter:["kg",.15,100,10], riceflour:["kg",.08,70,6], ragi:["kg",.06,70,10], millet:["kg",.06,90,12],
+  dalia:["kg",.06,60,8], quinoa:["kg",.06,500,30], pasta:["kg",.08,200,10], noodles:["kg",.08,200,12], rava:["kg",.06,50,5],
+  poha:["kg",.06,70,8], vermicelli:["kg",.05,100,8], oats:["kg",.05,200,14],
+  milk:["L",.15,60,6], curd:["kg",.1,80,8], labneh:["kg",.05,600,30], butter:["kg",.012,550,40], cheese:["kg",.03,600,40],
+  cream:["L",.03,300,25], banana:["pcs",1,6,.6], apple:["pcs",.5,25,1.5], dates:["kg",.03,400,25], nuts:["kg",.02,1000,50],
+  tamarind:["kg",.01,200,15], tahini:["kg",.02,600,25], zaatar:["kg",.01,1000,40], olives:["kg",.03,500,25],
+};
+const STAPLE = {IN:6, GULF:.6};   // oil, spices, salt, ginger-garlic, chilli: per person per meal
+const CITIES = {
+  mumbai:["Mumbai","IN","INR","₹",1.12], delhi:["Delhi","IN","INR","₹",1], bengaluru:["Bengaluru","IN","INR","₹",1.08],
+  chennai:["Chennai","IN","INR","₹",1], hyderabad:["Hyderabad","IN","INR","₹",1], kolkata:["Kolkata","IN","INR","₹",.95],
+  kochi:["Kochi","IN","INR","₹",1.05], pune:["Pune","IN","INR","₹",1.05], ahmedabad:["Ahmedabad","IN","INR","₹",.95], lucknow:["Lucknow","IN","INR","₹",.92],
+  dubai:["Dubai","GULF","AED","AED ",1.35], abudhabi:["Abu Dhabi","GULF","AED","AED ",1.35], sharjah:["Sharjah","GULF","AED","AED ",1.28],
+  riyadh:["Riyadh","GULF","SAR","SAR ",1.31], jeddah:["Jeddah","GULF","SAR","SAR ",1.28], doha:["Doha","GULF","QAR","QAR ",1.4],
+  muscat:["Muscat","GULF","OMR","OMR ",.1347], kuwait:["Kuwait City","GULF","KWD","KWD ",.1134], manama:["Manama","GULF","BHD","BHD ",.1385],
+};
+function city(){ return CITIES[S.city]||null; }
+function dec(){ const c=city(); return c && ["OMR","KWD","BHD"].includes(c[2]) ? 2 : 0; }
+function money(v,forceDec){ const c=city(); if(!c) return ""; const d=forceDec!=null?forceDec:dec(); return c[3]+v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function unitPrice(k){
+  const c=city(); if(!c) return null;
+  const ed=(S.priceEdit[c[2]]||{})[k]; if(ed!=null) return ed;
+  const p=PRICE[k]; if(!p) return null;
+  return (c[1]==="IN"?p[2]:p[3])*c[4];
+}
+function dishCost(d){
+  const c=city(); if(!c||!d) return 0;
+  const ppl=S.people||4;
+  return d.need.reduce((a,k)=>{ const p=PRICE[k], u=unitPrice(k); return a + (p&&u!=null ? p[1]*ppl*u : 0); },0) + STAPLE[c[1]]*ppl*c[4];
+}
+function fmtQty(k,q){
+  const u=(PRICE[k]||["kg"])[0];
+  if(u==="pcs") return Math.ceil(q)+" pcs";
+  if(q<1) return Math.max(50,Math.round(q*1000/50)*50)+(u==="L"?" ml":" g");
+  return (Math.round(q*10)/10)+" "+u;
+}
+
+/* ---------- Week / month plan ---------- */
 const LIMIT={chicken:4,mutton:2,fish:3,egg:2,veg:14};
 const NOLIMIT={chicken:7,mutton:7,fish:7,egg:7,veg:7};
+const GAP = 7;   // a dish does not come back within 7 days
 function poolFor(slot){ return all().filter(d=>allowed(d) && (slot==="breakfast"?d.m.includes("B"):d.m.includes("LD"))); }
-function pick(pool, used, counts, limits, avoidType, uses, slot){
-  let list = pool.filter(d=>!used.has(d.id) && counts[d.t]<limits[d.t] && !(avoidType && avoidType!=="veg" && d.t===avoidType));
-  if(!list.length) list = pool.filter(d=>!used.has(d.id));
-  if(!list.length && pool.length){ const min=Math.min(...pool.map(d=>uses[d.id]||0)); list=pool.filter(d=>(uses[d.id]||0)===min); }  // repeat least used
+/* ctx: {day, uses, lastDay, counts, limits, avoidType, slot, exclude} */
+function pick(pool, ctx){
+  const recent=d=>ctx.lastDay[d.id]!=null && Math.abs(ctx.day-ctx.lastDay[d.id])<GAP;
+  pool=pool.filter(d=>d.id!==ctx.exclude);
+  let list = pool.filter(d=>!recent(d) && ctx.counts[d.t]<ctx.limits[d.t] && !(ctx.avoidType && ctx.avoidType!=="veg" && d.t===ctx.avoidType));
+  if(!list.length) list = pool.filter(d=>!recent(d));
+  if(!list.length) list = pool.slice();
   if(!list.length) return null;
-  const fit = list.filter(d=>styleW(d,slot)>=1); if(fit.length) list = fit;   // rice/roti rule is strict when possible
+  const fit = list.filter(d=>styleW(d,ctx.slot)>=1); if(fit.length) list = fit;          // rice/roti rule
+  const minU = Math.min(...list.map(d=>ctx.uses[d.id]||0)); list = list.filter(d=>(ctx.uses[d.id]||0)===minU);   // fewest repeats
   const w = list.map(d=>{ const m=missing(d).length; const ds=daysSince(d.id);
-    return (m===0?4:m===1?2.5:1) * (S.favs.includes(d.id)?2:1) * (ds!==null&&ds<3?0.3:1) * (issues(d).length?0.25:1) * styleW(d,slot); });
+    return (m===0?4:m===1?2.5:1) * (S.favs.includes(d.id)?2:1) * (ds!==null&&ds<3?0.3:1) * (issues(d).length?0.25:1); });
   let r=Math.random()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<list.length;i++){ r-=w[i]; if(r<=0) return list[i]; }
   return list[list.length-1];
 }
-function makePlan(){
-  const pB=poolFor("breakfast"), pLD=poolFor("lunch");
-  const used=new Set(), uses={}, counts={chicken:0,mutton:0,fish:0,egg:0,veg:0}, bc={chicken:0,mutton:0,fish:0,egg:0,veg:0};
-  const take=d=>{ if(d){ used.add(d.id); uses[d.id]=(uses[d.id]||0)+1; } return d?d.id:null; };
+function makePlan(n){
+  n = n || S.planSpan || 7;
+  const pools={breakfast:poolFor("breakfast"), lunch:poolFor("lunch"), dinner:poolFor("lunch")};
+  const uses={}, lastDay={}; let counts;
   const days=[];
-  for(let i=0;i<7;i++){
-    const b=pick(pB,used,bc,NOLIMIT,null,uses,"breakfast"); take(b);
-    const l=pick(pLD,used,counts,LIMIT,null,uses,"lunch"); if(l) counts[l.t]++; take(l);
-    const dn=pick(pLD,used,counts,LIMIT,l&&l.t,uses,"dinner"); if(dn) counts[dn.t]++; take(dn);
-    days.push({breakfast:b?b.id:null,lunch:l?l.id:null,dinner:dn?dn.id:null});
+  for(let i=0;i<n;i++){
+    if(i%7===0) counts={chicken:0,mutton:0,fish:0,egg:0,veg:0};
+    const day={}; let lunchT=null;
+    for(const [slot] of MEALS){
+      const d=pick(pools[slot],{day:i,uses,lastDay,counts,limits:slot==="breakfast"?NOLIMIT:LIMIT,avoidType:slot==="dinner"?lunchT:null,slot});
+      if(d){ uses[d.id]=(uses[d.id]||0)+1; lastDay[d.id]=i; if(slot!=="breakfast") counts[d.t]++; if(slot==="lunch") lunchT=d.t; }
+      day[slot]=d?d.id:null;
+    }
+    days.push(day);
   }
   S.plan={start:iso(today0()),days}; save();
 }
 function mealRow(id,i,slot,icon){
   const d=id&&byId(id);
   if(!d) return `<div class="mrow"><span class="mi">${icon}</span><div class="mtxt"><div class="mn meta">No dish matches your settings</div></div><button class="iconbtn" data-swap="${i}:${slot}" title="Change">↻</button></div>`;
-  const m=missing(d), is=issues(d);
+  const m=missing(d), is=issues(d), cost=city()?dishCost(d):0;
   const badges=[d.nut?`<span class="b">${d.nut[0]} kcal</span>`:""]
     .concat(is.map(x=>`<span class="b w">⚠ ${HEALTH[x.k].s}</span>`))
     .concat(m.length?[`<span class="b n">🛒 ${m.length} to buy</span>`]:[]).join("");
   const det=[`${TYPES[d.t]} · ${CUI[d.c]} · ${d.min} min`+(d.nut?` · ${d.nut[1]} g protein · ${d.nut[2]} g carbs · ${d.nut[3]} g fat`:"")]
+    .concat(cost?[`💰 ≈ ${money(cost)} for ${S.people} people`]:[])
     .concat(is.map(x=>`⚠ ${HEALTH[x.k].n}: ${x.r}`)).concat(m.length?[`🛒 Buy: ${m.map(x=>ING_NAME[x]).join(", ")}`]:[]).join("<br>");
   return `<div class="mrow" data-open><span class="mi">${icon}</span><div class="mtxt"><div class="mn">${d.e} ${esc(d.n)}</div><div class="ms">${badges}</div><div class="mdet">${det}</div></div><button class="iconbtn" data-swap="${i}:${slot}" title="Change">↻</button></div>`;
 }
-function renderWeek(){
-  if(!S.plan) makePlan();
-  const st=new Date(S.plan.start+"T00:00:00");
-  $("planBox").innerHTML=`<div class="days">`+S.plan.days.map((p,i)=>{ const d=new Date(st); d.setDate(st.getDate()+i);
-      const kc=MEALS.map(([s])=>p[s]&&byId(p[s])).filter(x=>x&&x.nut).reduce((a,x)=>a+x.nut[0],0);
-      return `<div class="card day"><div class="dhead"><b>${d.toLocaleDateString("en-GB",{weekday:"long"})}</b><span class="meta">${fmt(d)}</span>${kc?`<span class="kc">~${kc.toLocaleString("en-US")} kcal</span>`:""}</div>`+
-        MEALS.map(([s,ic])=>mealRow(p[s],i,s,ic)).join("")+`</div>`; }).join("")+`</div>`;
+function dayCard(p,i,st){
+  const d=new Date(st); d.setDate(st.getDate()+i);
+  const ds=MEALS.map(([s])=>p[s]&&byId(p[s])).filter(Boolean);
+  const kc=ds.filter(x=>x.nut).reduce((a,x)=>a+x.nut[0],0), cost=city()?ds.reduce((a,x)=>a+dishCost(x),0):0;
+  return `<div class="card day"><div class="dhead"><b>${d.toLocaleDateString("en-GB",{weekday:"long"})}</b><span class="meta">${fmt(d)}</span><span class="kc">${kc?`~${kc.toLocaleString("en-US")} kcal`:""}${cost?` · ${money(cost)}`:""}</span></div>`+
+    MEALS.map(([s,ic])=>mealRow(p[s],i,s,ic)).join("")+`</div>`;
 }
-$("newPlan").onclick=()=>{ makePlan(); renderWeek(); toast("New week plan ready"); };
+function renderWeek(){
+  const span=S.planSpan||7;
+  document.querySelectorAll("[data-span]").forEach(b=>b.classList.toggle("on",+b.dataset.span===span));
+  if(!S.plan || S.plan.days.length!==span) makePlan(span);
+  $("planNote").textContent = span===7 ? "Breakfast, lunch and dinner for 7 days, following your Family settings. Tap a meal for details, ↻ to change it."
+    : "30 days of breakfast, lunch and dinner. A dish comes back only after at least 7 days. Tap a meal for details, ↻ to change it.";
+  const st=new Date(S.plan.start+"T00:00:00");
+  if(span===7){ $("planBox").innerHTML=`<div class="days">`+S.plan.days.map((p,i)=>dayCard(p,i,st)).join("")+`</div>`; return; }
+  let html="";
+  for(let w=0; w*7<S.plan.days.length; w++){
+    const a=new Date(st); a.setDate(st.getDate()+w*7); const last=Math.min(w*7+6,S.plan.days.length-1); const b=new Date(st); b.setDate(st.getDate()+last);
+    html+=`<h2>Week ${w+1} <span class="count">${fmt(a)} – ${fmt(b)}</span></h2><div class="days">`+
+      S.plan.days.slice(w*7,last+1).map((p,j)=>dayCard(p,w*7+j,st)).join("")+`</div>`;
+  }
+  $("planBox").innerHTML=html;
+}
+$("spanSeg").onclick=e=>{ const b=e.target.closest("[data-span]"); if(!b) return; S.planSpan=+b.dataset.span; makePlan(S.planSpan); renderWeek(); toast(S.planSpan===7?"Week plan ready":"Month plan ready"); };
+$("newPlan").onclick=()=>{ makePlan(); renderWeek(); toast("New plan ready"); };
 $("planBox").onclick=e=>{
   const b=e.target.closest("[data-swap]");
   if(!b){ const r=e.target.closest("[data-open]"); if(r) r.classList.toggle("open"); return; }
-  const [i,slot]=b.dataset.swap.split(":");
-  const ids=S.plan.days.flatMap(p=>MEALS.map(([s])=>p[s])).filter(Boolean);
-  const used=new Set(ids), uses={}; ids.forEach(id=>uses[id]=(uses[id]||0)+1);
-  const counts={chicken:0,mutton:0,fish:0,egg:0,veg:0};
-  if(slot!=="breakfast") S.plan.days.forEach((p,j)=>["lunch","dinner"].forEach(k=>{ if(!(j==i&&k===slot)){ const d=p[k]&&byId(p[k]); if(d) counts[d.t]++; }}));
-  const oid = slot==="breakfast"?null:S.plan.days[i][slot==="lunch"?"dinner":"lunch"]; const other=oid&&byId(oid);
-  const cur=S.plan.days[i][slot];
-  const pool=poolFor(slot).filter(d=>d.id!==cur);
-  const n=pick(pool,used,counts,slot==="breakfast"?NOLIMIT:LIMIT,other&&other.t,uses,slot);
+  const [is,slot]=b.dataset.swap.split(":"); const i=+is;
+  const uses={}, lastDay={}, counts={chicken:0,mutton:0,fish:0,egg:0,veg:0}, w0=Math.floor(i/7)*7;
+  S.plan.days.forEach((p,j)=>MEALS.forEach(([s])=>{ if(j===i&&s===slot) return; const id=p[s]; if(!id) return;
+    uses[id]=(uses[id]||0)+1; if(lastDay[id]==null || Math.abs(j-i)<Math.abs(lastDay[id]-i)) lastDay[id]=j;
+    if(s!=="breakfast" && j>=w0 && j<w0+7){ const d=byId(id); if(d) counts[d.t]++; } }));
+  const oid = slot==="dinner"?S.plan.days[i].lunch:null; const other=oid&&byId(oid);
+  const n=pick(poolFor(slot),{day:i,uses,lastDay,counts,limits:slot==="breakfast"?NOLIMIT:LIMIT,avoidType:other&&other.t,slot,exclude:S.plan.days[i][slot]});
   if(!n) return toast("No other dish matches your settings");
   S.plan.days[i][slot]=n.id; save(); renderWeek();
 };
 function printSection(id){ const s=$(id); s.classList.add("print"); window.print(); s.classList.remove("print"); }
 $("printPlan").onclick=()=>printSection("week");
 
-/* ---------- Shopping ---------- */
+/* ---------- Shopping & budget ---------- */
+function planDishes(){ if(!S.plan) return []; return S.plan.days.flatMap(p=>MEALS.map(([s])=>p[s]&&byId(p[s])).filter(Boolean)); }
 function shopItems(){
-  if(!S.plan) return [];
-  const need={}; const h=new Set(S.have);
-  S.plan.days.forEach(p=>MEALS.forEach(([s])=>{ const d=p[s]&&byId(p[s]); if(!d) return;
-    d.need.forEach(i=>{ if(!h.has(i)){ (need[i]=need[i]||[]).push(d.n); } }); }));
-  return Object.entries(need).sort((a,b)=>b[1].length-a[1].length);
+  const need={}; const h=new Set(S.have), ppl=S.people||4;
+  planDishes().forEach(d=>d.need.forEach(i=>{ if(h.has(i)) return;
+    const e=need[i]=need[i]||{meals:[],qty:0}; e.meals.push(d.n); e.qty+=((PRICE[i]||[0,0])[1])*ppl; }));
+  return Object.entries(need).sort((a,b)=>b[1].meals.length-a[1].meals.length);
+}
+function renderBudget(){
+  const c=city();
+  $("citySel").innerHTML=`<option value="">📍 Choose your city…</option>`+
+    `<optgroup label="India">`+Object.entries(CITIES).filter(([k,v])=>v[1]==="IN").map(([k,v])=>`<option value="${k}" ${S.city===k?"selected":""}>${v[0]}</option>`).join("")+`</optgroup>`+
+    `<optgroup label="Gulf">`+Object.entries(CITIES).filter(([k,v])=>v[1]==="GULF").map(([k,v])=>`<option value="${k}" ${S.city===k?"selected":""}>${v[0]}</option>`).join("")+`</optgroup>`;
+  $("people").value=S.people||4;
+  if(!c){ $("budgetOut").innerHTML=`<div class="empty">Choose your city to see the estimated grocery budget.</div>`; $("priceList").innerHTML=""; return; }
+  const span=S.plan.days.length, ppl=S.people||4;
+  const bySlot={breakfast:0,lunch:0,dinner:0}, byIng={};
+  S.plan.days.forEach(p=>MEALS.forEach(([s])=>{ const d=p[s]&&byId(p[s]); if(!d) return; bySlot[s]+=dishCost(d);
+    d.need.forEach(k=>{ const pr=PRICE[k],u=unitPrice(k); if(pr&&u!=null) byIng[k]=(byIng[k]||0)+pr[1]*ppl*u; }); }));
+  const total=bySlot.breakfast+bySlot.lunch+bySlot.dinner, month=total*30/span, day=total/span;
+  const shop=shopItems().reduce((a,[k,e])=>{ const u=unitPrice(k); return a+(u!=null?e.qty*u:0); },0);
+  const pct=s=>total?Math.round(bySlot[s]/total*100):0;
+  const top=Object.entries(byIng).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  $("budgetOut").innerHTML=`
+    <div class="tiles">
+      <div class="tile big"><span>${span===30?"This month (30 days)":"Month estimate"}</span><b>${money(month)}</b><small>${span===30?"from your month plan":"from this week's plan × 30 days"}</small></div>
+      <div class="tile"><span>Per day</span><b>${money(day)}</b><small>${ppl} people</small></div>
+      <div class="tile"><span>Per person / day</span><b>${money(day/ppl,dec()?2:0)}</b><small>3 meals</small></div>
+      <div class="tile"><span>To buy now</span><b>${money(shop)}</b><small>items not in Kitchen</small></div>
+    </div>
+    <div class="sub" style="margin-top:12px">Split by meal</div>
+    <div class="split"><i style="width:${pct("breakfast")}%;background:#7fc8a5"></i><i style="width:${pct("lunch")}%;background:var(--main)"></i><i style="width:${pct("dinner")}%;background:#1f5e43"></i></div>
+    <div class="meta" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px">
+      <span>🌅 Breakfast ${pct("breakfast")}% · ${money(bySlot.breakfast/span)}/day</span><span>☀️ Lunch ${pct("lunch")}% · ${money(bySlot.lunch/span)}/day</span><span>🌙 Dinner ${pct("dinner")}% · ${money(bySlot.dinner/span)}/day</span>
+    </div>
+    <div class="sub" style="margin-top:12px">Biggest costs</div>
+    <div class="wrap">${top.map(([k,v])=>`<span class="chip">${esc(ING_NAME[k]||k)} · ${money(v*30/span)}/month</span>`).join("")}</div>
+    <div class="disclaim">Approximate retail prices for ${c[0]}, not live market prices. Includes cooking oil and spices; excludes tea/coffee, snacks, extra fruit and household items. Edit any price below to match your shop.</div>`;
+  const used=[...new Set(planDishes().flatMap(d=>d.need))].filter(k=>PRICE[k]).sort((a,b)=>(ING_NAME[a]||a).localeCompare(ING_NAME[b]||b));
+  const ed=S.priceEdit[c[2]]||{};
+  $("priceList").innerHTML=`<div class="meta" style="margin:8px 0">Prices in ${c[2]} per unit. Edited prices are kept for all ${c[2]} cities.</div>`+
+    used.map(k=>`<div class="prow"><span>${esc(ING_NAME[k]||k)}${ed[k]!=null?" ✏️":""}</span><span class="meta">per ${PRICE[k][0]}</span><input type="number" step="any" min="0" data-price="${k}" value="${Math.round(unitPrice(k)*(dec()?1000:1))/(dec()?1000:1)}"></div>`).join("")+
+    `<button class="btn ghost small" id="priceReset" style="margin-top:10px">Reset to estimates</button>`;
 }
 function renderShop(){
-  const box=$("shopBox");
-  if(!S.plan){ box.innerHTML=`<div class="empty">Open the Week tab first to make a plan.</div>`; return; }
+  if(!S.plan){ $("shopBox").innerHTML=`<div class="empty">Open the Week tab first to make a plan.</div>`; return; }
+  renderBudget();
+  $("shopNote").textContent=`What your ${S.plan.days.length===30?"month":"week"} plan needs that is not in your kitchen${city()?`, with amounts for ${S.people} people`:""}. Tap "Got it" after buying.`;
   const items=shopItems();
-  box.innerHTML = items.length ? `<ul>${items.map(([i,ds])=>`<li><div><b>${esc(ING_NAME[i]||i)}</b><br><small>for ${ds.length} meal${ds.length>1?"s":""}: ${esc(ds.slice(0,2).join(", "))}${ds.length>2?"…":""}</small></div><button class="btn small" data-got="${i}">Got it</button></li>`).join("")}</ul>`
-    : `<div class="empty">🎉 You have everything for this week's plan.</div>`;
+  $("shopBox").innerHTML = items.length ? `<ul>${items.map(([i,e])=>{ const u=unitPrice(i);
+      return `<li><div><b>${esc(ING_NAME[i]||i)}</b>${PRICE[i]?` <span class="meta">· ${fmtQty(i,e.qty)}${city()&&u!=null?` · ≈ ${money(e.qty*u)}`:""}</span>`:""}<br><small>for ${e.meals.length} meal${e.meals.length>1?"s":""}: ${esc(e.meals.slice(0,2).join(", "))}${e.meals.length>2?"…":""}</small></div><button class="btn small" data-got="${i}">Got it</button></li>`; }).join("")}</ul>`
+    : `<div class="empty">🎉 You have everything for this plan.</div>`;
 }
+$("citySel").onchange=e=>{ S.city=e.target.value; save(); renderShop(); };
+$("people").onchange=e=>{ S.people=Math.max(1,Math.min(20,+e.target.value||4)); save(); renderShop(); };
+$("priceList").addEventListener("change",e=>{ const k=e.target.dataset.price; if(!k) return; const c=city(); const v=parseFloat(e.target.value);
+  S.priceEdit[c[2]]=S.priceEdit[c[2]]||{}; if(isNaN(v)) delete S.priceEdit[c[2]][k]; else S.priceEdit[c[2]][k]=v; save(); renderShop(); $("priceBox").open=true; toast("Price saved"); });
+$("priceList").addEventListener("click",e=>{ if(e.target.id!=="priceReset") return; const c=city(); delete S.priceEdit[c[2]]; save(); renderShop(); $("priceBox").open=true; toast("Prices reset to estimates"); });
 $("shopBox").onclick=e=>{
   const b=e.target.closest("[data-got]"); if(!b) return;
-  if(!S.have.includes(b.dataset.got)) S.have.push(b.dataset.got); save(); renderShop(); toast(ING_NAME[b.dataset.got]+" added to Kitchen");
+  if(!S.have.includes(b.dataset.got)) S.have.push(b.dataset.got); save(); renderShop(); toast((ING_NAME[b.dataset.got]||b.dataset.got)+" added to Kitchen");
 };
 $("copyShop").onclick=()=>{
   const items=shopItems(); if(!items.length) return toast("Nothing to buy");
-  const txt="🛒 Shopping list ("+fmt(today0())+")\n"+items.map(([i])=>"• "+ING_NAME[i]).join("\n");
+  const txt="🛒 Shopping list ("+fmt(today0())+")\n"+items.map(([i,e])=>"• "+(ING_NAME[i]||i)+(PRICE[i]?" – "+fmtQty(i,e.qty):"")).join("\n");
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Copied. Paste it in WhatsApp."),()=>{ prompt("Copy this list:",txt); });
 };
 $("printShop").onclick=()=>printSection("shop");
