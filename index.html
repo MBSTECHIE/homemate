@@ -193,6 +193,8 @@
   .tcol i{display:block;width:70%;background:var(--main);opacity:.35;border-radius:6px 6px 2px 2px} .tcol.on i{opacity:1}
   .tcol .tv{font-size:10.5px;color:var(--soft);white-space:nowrap} .tcol .tl{font-size:12px;color:var(--soft)} .tcol.on .tl{color:var(--main);font-weight:700}
   @media (max-width:640px){ .catrow{grid-template-columns:1fr auto} .catbars{grid-column:1/-1;order:3} }
+  .bk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px} .bk .btn{text-align:center;cursor:pointer}
+  .bkwarn{display:flex;gap:10px;align-items:center;background:var(--warn-soft);color:var(--ink);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:13.5px;cursor:pointer}
   /* shop */
   .shop ul{padding:0;margin:0}
   .shop li{list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center;box-shadow:var(--shadow)}
@@ -380,6 +382,7 @@
 
   <!-- SPENDS -->
   <section id="spends">
+    <div id="bkRemind"></div>
     <div class="box">
       <h3>➕ Add a spend</h3>
       <form id="spForm" class="spform">
@@ -469,6 +472,15 @@
       <h3>🎨 Theme</h3>
       <div class="seg" id="themeSeg" style="max-width:300px;box-shadow:none;margin:8px 0 0">
         <button data-th="light">☀️ Light</button><button data-th="dark">🌙 Dark</button>
+      </div>
+    </div>
+
+    <div class="box" id="backupBox">
+      <h3>💾 Backup</h3>
+      <p class="note" id="bkNote"></p>
+      <div class="bk">
+        <button class="btn" id="bkSave">💾 Save backup</button>
+        <label class="btn light">♻️ Restore<input type="file" id="bkFile" accept=".json,application/json" hidden></label>
       </div>
     </div>
   </section>
@@ -653,7 +665,7 @@ function styleW(d,slot){
 /* ---------- State ---------- */
 const KEY = "what-to-cook-v1";
 const S = Object.assign({have:["onion","tomato","rice","atta","dal","eggs","potato","milk","curd"], favs:[], hist:[], plan:null, custom:[],
-  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[], myIngs:[], theme:null, installHidden:false, mealStyle:"riceLunch", planSpan:7, city:"", people:4, priceEdit:{}, bills:[], offers:[], shops:[], haveDate:{}, spends:[]},
+  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[], myIngs:[], theme:null, installHidden:false, mealStyle:"riceLunch", planSpan:7, city:"", people:4, priceEdit:{}, bills:[], offers:[], shops:[], haveDate:{}, spends:[], lastBackup:""},
   JSON.parse(localStorage.getItem(KEY)||"{}"));
 if(S.plan && S.plan.days && S.plan.days[0] && !("breakfast" in S.plan.days[0])) S.plan=null;   // old 2-meal plan
 if(!S.styleV){ S.plan=null; S.styleV=1; }   // re-plan once with the rice/roti rule
@@ -1347,6 +1359,7 @@ function renderSpends(){
   const c=city();
   $("spCat").innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v[0]} ${v[1]}</option>`).join("");
   if(!$("spDate").value) $("spDate").value=iso(today0());
+  renderBackup();
   if(!c){ $("spOut").innerHTML=`<div class="empty">Choose your city in Shopping → 💰 Grocery budget first, so amounts use the right currency.</div>`; return; }
   $("spCur").textContent=c[2];
   const now=spendsIn(spMonth), prev=spendsIn(shiftMonth(spMonth,-1));
@@ -1388,6 +1401,39 @@ $("spends").addEventListener("click",e=>{
   renderSpends();
 });
 
+/* ---------- Backup & restore ---------- */
+function recordCount(){ return S.bills.length+S.spends.length+S.offers.length+S.custom.length; }
+function backupDue(){ if(recordCount()<3) return false; if(!S.lastBackup) return true; return (today0()-new Date(S.lastBackup+"T00:00:00"))/864e5>=30; }
+function renderBackup(){
+  const n=recordCount();
+  $("bkNote").innerHTML = (S.lastBackup?`Last backup: <b>${fmt(new Date(S.lastBackup+"T00:00:00"))}</b>.`:"No backup yet.")+
+    ` Everything is kept only on this phone${n?` (${n} saved records)`:""}. Save a backup to Google Drive, WhatsApp or email; restore it on a new phone.`;
+  $("bkRemind").innerHTML = backupDue() ? `<div class="bkwarn" data-gobk><span style="font-size:20px">💾</span><div style="flex:1"><b>Time to save a backup</b><br><span class="meta">${S.lastBackup?"Last one was over a month ago":"You have not saved one yet"} · tap</span></div></div>` : "";
+}
+$("bkSave").onclick=async()=>{
+  S.lastBackup=iso(today0()); save();
+  const data=JSON.stringify({app:"what-to-cook",v:1,saved:new Date().toISOString(),data:S});
+  const name=`what-to-cook-backup-${fmt(today0())}.json`;
+  const file=new File([data],name,{type:"application/json"});
+  try{
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:"What to Cook backup"}); toast("Backup ready. Keep it in Drive, WhatsApp or email."); renderBackup(); return; }
+  }catch(e){ if(e.name==="AbortError"){ toast("Backup not shared"); return; } }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast("Backup saved to Downloads"); renderBackup();
+};
+$("bkFile").onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  try{
+    const j=JSON.parse(await f.text());
+    if(j.app!=="what-to-cook"||!j.data) throw new Error("This is not a What to Cook backup file.");
+    const when=j.saved?fmt(new Date(j.saved)):"unknown date";
+    if(!confirm(`Restore the backup from ${when}?\n\nIt replaces what is on this phone now.`)) return;
+    localStorage.setItem(KEY, JSON.stringify(j.data)); sessionStorage.setItem("wtc-intro","1");
+    toast("Restored"); setTimeout(()=>location.reload(),600);
+  }catch(err){ toast(err.message&&err.message.startsWith("This")?err.message:"Could not read this file"); }
+};
+document.body.addEventListener("click",e=>{ if(e.target.closest("[data-gobk]")){ document.querySelector('nav [data-t="family"]').click(); setTimeout(()=>$("backupBox").scrollIntoView({behavior:"smooth"}),100); } });
+
 /* ---------- Family ---------- */
 function toggleIn(arr,k){ const i=arr.indexOf(k); i>=0?arr.splice(i,1):arr.push(k); }
 let fSel=new Set();
@@ -1397,6 +1443,7 @@ function ingPills(q, sel, attr, cls){
     .map(([k,n])=>`<button type="button" class="pill ${cls} ${sel.has(k)?"on":""}" data-${attr}="${k}">${sel.has(k)?(cls?"🚫 ":"✓ "):""}${esc(n)}</button>`).join("");
 }
 function renderFamily(){
+  renderBackup();
   $("healthF").innerHTML = Object.entries(HEALTH).map(([k,h])=>`<button class="pill ${S.health.includes(k)?"on":""}" data-hl="${k}">${S.health.includes(k)?"✓ ":""}${h.n}</button>`).join("");
   document.querySelectorAll("[data-hm]").forEach(b=>b.classList.toggle("on",b.dataset.hm===S.healthMode));
   $("healthTips").innerHTML = S.health.length ? `<div class="tips"><b>Cooking tips</b>${S.health.map(k=>`<div>• <b>${HEALTH[k].n}:</b> ${HEALTH[k].tip}</div>`).join("")}</div>` : "";
