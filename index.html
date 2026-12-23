@@ -75,7 +75,7 @@
   .note{color:var(--soft);font-size:13.5px;margin:0 0 12px}
   h2{font-size:16px;margin:20px 0 10px;display:flex;align-items:center;gap:6px}
   h2 .count{color:var(--soft);font-weight:400;font-size:13.5px}
-  input,select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px;font-family:inherit;background:var(--card);color:var(--ink)}
+  input,select{max-width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px;font-family:inherit;background:var(--card);color:var(--ink)}
   input:focus,select:focus{outline:2px solid var(--main);outline-offset:-1px}
 
   /* ---------- cards ---------- */
@@ -138,7 +138,7 @@
   .iconbtn:active{transform:rotate(180deg)}
 
   /* budget */
-  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:6px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px;margin-top:6px}
   .tile{background:var(--card2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
   .tile span{font-size:12px;color:var(--soft)} .tile b{font-size:19px} .tile small{font-size:11.5px;color:var(--soft)}
   .tile.big{background:var(--main);color:var(--on-main)} .tile.big span,.tile.big small{color:inherit;opacity:.85} .tile.big b{font-size:22px}
@@ -146,23 +146,30 @@
   .prow{display:grid;grid-template-columns:1fr auto 110px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
   .prow input{padding:7px 9px;text-align:right}
   /* scan, sheet, shops */
-  .scanbar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .scanbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
   .scanbtn{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 10px;text-align:center;cursor:pointer;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px;transition:transform .15s}
-  .scanbtn:active{transform:scale(.97)} .scanbtn span{font-size:28px} .scanbtn b{font-size:14.5px} .scanbtn small{font-size:11.5px;color:var(--soft)}
+  .scanbtn{cursor:default} .scanbtn span{font-size:28px}
+  .scanact{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px} .scanact .btn{padding:8px 4px;font-size:12.5px;text-align:center;cursor:pointer}
+  .cam{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:3/4;max-height:62vh;margin:0 auto 12px;width:100%}
+  .cam video{width:100%;height:100%;object-fit:cover;display:block}
+  .cam .frame{position:absolute;inset:7% 9%;border:2px dashed rgba(255,255,255,.8);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+  .cam .hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 3px #000}
+  .shutter{width:68px;height:68px;border-radius:50%;border:5px solid var(--main-soft);background:var(--main);cursor:pointer;box-shadow:var(--shadow);transition:transform .15s}
+  .shutter:active{transform:scale(.9)} .scanbtn b{font-size:14.5px} .scanbtn small{font-size:11.5px;color:var(--soft)}
   .sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
   .sheet.on{display:flex;animation:fadeIn .2s}
   .sheetIn{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .3s cubic-bezier(.2,.9,.3,1)}
   @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
   @media (min-width:641px){.sheet{align-items:center}.sheetIn{border-radius:22px}}
   .sheetIn h3{margin:0 0 6px;font-size:18px}
-  .rvhead{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-  .rvhead label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--soft)}
+  .rvhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+  .rvhead label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--soft);min-width:0} .rvhead input{width:100%}
   .rv{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;display:grid;gap:6px}
   .rv.chk{border-color:var(--warn)}
   .rv1{display:flex;gap:8px;align-items:center} .rv1 input[type=text],.rv1 input:not([type]){flex:1}
   .rv1 input{flex:1;min-width:0} .rv1 input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:var(--main)}
-  .rv2{display:grid;grid-template-columns:1fr 1fr;gap:6px} .rv2 select{width:100%;min-width:0}
-  .rv3{display:grid;grid-template-columns:70px 70px 90px 1fr;gap:6px;align-items:center}
+  .rv2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px} .rv2 select{width:100%;min-width:0}
+  .rv3{display:grid;grid-template-columns:62px 64px 80px minmax(0,1fr);gap:6px;align-items:center}
   .rv3 input,.rv3 select{padding:8px;min-width:0}
   .sheetact{position:sticky;bottom:-18px;background:var(--bg);padding:12px 0 4px;margin:10px 0 0}
   .best{font-size:12.5px;color:var(--main);margin-top:3px}
@@ -170,13 +177,16 @@
   .shoprow:last-child{border-bottom:0}
   .remind{border-color:var(--main)} .rline{padding:6px 0;border-bottom:1px solid var(--line)} .rline:last-child{border-bottom:0}
   /* spends */
-  .spform{display:grid;grid-template-columns:1fr auto 1.4fr;gap:8px;align-items:center;margin-top:8px}
-  .spform #spDate{grid-column:1/3} .spform #spNote{grid-column:1/-1} .spform .btn{grid-column:1/-1}
+  .spform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}
+  .spform #spCat,.spform #spNote,.spform .btn{grid-column:1/-1}
+  .amt{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--card);padding-left:10px;min-width:0}
+  .amt span{color:var(--soft);font-size:13px;font-weight:600} .amt input{border:0;flex:1;min-width:0;background:transparent}
+  .amt:focus-within{outline:2px solid var(--main);outline-offset:-1px} .amt input:focus{outline:0}
   .monthnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px} .monthnav b{font-size:16px}
   .catrow{display:grid;grid-template-columns:1.3fr 1.5fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
   .catn{font-size:13.5px} .catbars{display:grid;gap:3px} .catbars i{display:block;height:9px;border-radius:5px;min-width:2px} .catbars i.prev{opacity:.3;height:6px}
   .catv{text-align:right;display:flex;flex-direction:column;font-size:13.5px} .catv .meta{font-size:11.5px}
-  .trend{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:150px;align-items:end}
+  .trend{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;height:130px;align-items:end}
   .tcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer;gap:4px}
   .tcol i{display:block;width:70%;background:var(--main);opacity:.35;border-radius:6px 6px 2px 2px} .tcol.on i{opacity:1}
   .tcol .tv{font-size:10.5px;color:var(--soft);white-space:nowrap} .tcol .tl{font-size:12px;color:var(--soft)} .tcol.on .tl{color:var(--main);font-weight:700}
@@ -340,8 +350,11 @@
   <!-- SHOP -->
   <section id="shop">
     <div class="scanbar">
-      <label class="scanbtn"><input type="file" id="billFile" accept="image/*" hidden><span>🧾</span><b>Scan bill</b><small>Fills Kitchen &amp; prices</small></label>
-      <label class="scanbtn"><input type="file" id="flyerFile" accept="image/*" hidden><span>🏷️</span><b>Scan offer flyer</b><small>Saves offer prices</small></label>
+      <div class="scanbtn"><span>🧾</span><b>Grocery bill</b><small>Fills Kitchen, prices &amp; Spends</small>
+        <div class="scanact"><button class="btn small" data-cam="bill">📷 Camera</button><label class="btn light small">🖼️ Upload<input type="file" id="billFile" accept="image/*" hidden></label></div></div>
+      <div class="scanbtn"><span>🏷️</span><b>Offer flyer</b><small>Saves offer prices by shop</small>
+        <div class="scanact"><button class="btn small" data-cam="offer">📷 Camera</button><label class="btn light small">🖼️ Upload<input type="file" id="flyerFile" accept="image/*" hidden></label></div></div>
+      <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
     </div>
     <div class="row" style="margin-top:-4px"><button class="btn ghost small" id="typeBill">✍️ Type a bill</button><button class="btn ghost small" id="typeOffer">✍️ Type an offer</button></div>
     <div id="remindBox"></div>
@@ -369,10 +382,9 @@
     <div class="box">
       <h3>➕ Add a spend</h3>
       <form id="spForm" class="spform">
-        <input id="spAmt" type="number" step="any" min="0" placeholder="Amount" required>
-        <span class="meta" id="spCur"></span>
-        <select id="spCat"></select>
+        <div class="amt"><span id="spCur"></span><input id="spAmt" type="number" step="any" min="0" inputmode="decimal" placeholder="Amount" required></div>
         <input id="spDate" type="date">
+        <select id="spCat"></select>
         <input id="spNote" placeholder="Note (optional), e.g. Petrol, Pharmacy, Zoo trip">
         <button class="btn" type="submit">Save</button>
       </form>
@@ -1219,7 +1231,31 @@ function saveReview(){
   save(); closeSheet(); render();
 }
 function openSheet(html){ $("sheetBody").innerHTML=html; $("sheet").classList.add("on"); document.body.style.overflow="hidden"; }
-function closeSheet(){ $("sheet").classList.remove("on"); document.body.style.overflow=""; RV=null; }
+let camStream=null, camKind="bill";
+function stopCam(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } }
+function closeSheet(){ stopCam(); $("sheet").classList.remove("on"); document.body.style.overflow=""; RV=null; }
+async function openCamera(kind){
+  camKind=kind;
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){ $("camFile").click(); return; }   // older phones: system camera
+  openSheet(`<h3>${kind==="bill"?"📷 Photo of the bill":"📷 Photo of the offer flyer"}</h3>
+    <div class="cam"><video id="camVid" autoplay playsinline muted></video><div class="frame"></div><div class="hint">Keep it flat, fill the frame, good light</div></div>
+    <div class="row" style="justify-content:center;gap:24px"><button class="btn ghost" data-sheet-close>Cancel</button><button class="shutter" id="camShot" title="Take photo"></button><label class="btn ghost">🖼️ Upload<input type="file" accept="image/*" hidden id="camUp"></label></div>`);
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1440}},audio:false});
+    if(!$("sheet").classList.contains("on")) return stopCam();
+    $("camVid").srcObject=camStream;
+  }catch(err){
+    closeSheet();
+    toast("Camera not allowed. Opening the phone camera instead.");
+    $("camFile").click();
+  }
+}
+function shoot(){
+  const v=$("camVid"); if(!v||!v.videoWidth) return toast("Camera is starting… try again");
+  const c=document.createElement("canvas"); c.width=v.videoWidth; c.height=v.videoHeight; c.getContext("2d").drawImage(v,0,0);
+  stopCam();
+  c.toBlob(b=>readPhoto(new File([b],"photo.jpg",{type:"image/jpeg"}), camKind),"image/jpeg",.92);
+}
 $("sheet").addEventListener("input",sheetInput);
 $("sheet").addEventListener("change",sheetInput);
 $("sheet").addEventListener("click",e=>{
@@ -1228,6 +1264,9 @@ $("sheet").addEventListener("click",e=>{
   if(e.target.id==="rvSave") return saveReview();
   const m=e.target.closest("[data-manual]"); if(m) reviewSheet(m.dataset.manual,{shop:"",date:iso(today0()),items:[]});
 });
+document.body.addEventListener("click",e=>{ const b=e.target.closest("[data-cam]"); if(b) openCamera(b.dataset.cam); if(e.target.id==="camShot") shoot(); });
+$("camFile").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) readPhoto(f, camKind); };
+$("sheet").addEventListener("change",e=>{ if(e.target.id==="camUp"&&e.target.files[0]){ const f=e.target.files[0]; stopCam(); readPhoto(f, camKind); } });
 ["bill","flyer"].forEach(kind=>{
   $(kind+"File").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) readPhoto(f, kind==="bill"?"bill":"offer"); };
 });
@@ -1329,7 +1368,7 @@ function renderSpends(){
         <div class="catbars"><i style="width:${v/max*100}%;background:${CATS[k][2]}"></i><i class="prev" style="width:${p/max*100}%;background:${CATS[k][2]}"></i></div>
         <div class="catv"><b>${money(v)}</b><span class="meta">${money(p)}</span></div></div>`; }).join(""):`<div class="empty">Nothing recorded in ${monthLabel(spMonth)} yet.</div>`}
     <div class="sub" style="margin-top:16px">Last 6 months</div>
-    <div class="trend">${months.map((m,i)=>`<div class="tcol ${m===spMonth?"on":""}" data-spgo="${m}"><span class="tv">${mt[i]?money(mt[i]):""}</span><i style="height:${Math.max(3,mt[i]/mmax*100)}%"></i><span class="tl">${MON[+m.slice(5)-1]}</span></div>`).join("")}</div>
+    ${mt.every(v=>!v)?`<div class="meta" style="margin-bottom:6px">Your spends will show here month by month.</div>`:""}<div class="trend">${months.map((m,i)=>`<div class="tcol ${m===spMonth?"on":""}" data-spgo="${m}"><span class="tv">${mt[i]?money(mt[i]):""}</span><i style="height:${Math.max(3,mt[i]/mmax*100)}%"></i><span class="tl">${MON[+m.slice(5)-1]}</span></div>`).join("")}</div>
     <div class="sub" style="margin-top:16px">Entries</div>
     ${now.length?now.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="shoprow"><span style="font-size:20px">${CATS[x.cat][0]}</span><div style="flex:1"><b>${money(x.amount)}</b> <span class="meta">${fmt(new Date(x.date+"T00:00:00"))}</span><div class="meta">${CATS[x.cat][1]}${x.shop?" · "+esc(x.shop):""}${x.note?" · "+esc(x.note):""}${x.billId?" · 🧾 from bill":""}</div></div><button class="btn ghost small" data-spdel="${x.id}">Delete</button></div>`).join(""):`<div class="meta">No entries.</div>`}`;
 }
