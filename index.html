@@ -2,168 +2,301 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>What to Cook</title>
-<meta name="theme-color" content="#2e7d5b">
+<meta name="theme-color" content="#1f5e43">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="What to Cook">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+  /* apply saved theme before paint (no flash) */
+  (function(){ try{ var s=JSON.parse(localStorage.getItem("what-to-cook-v1")||"{}"); var t=s.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"); document.documentElement.dataset.theme=t; }catch(e){ document.documentElement.dataset.theme="light"; } })();
+</script>
 <style>
   :root{
-    --bg:#f5f8f4; --card:#ffffff; --ink:#1f2a24; --soft:#66756c; --line:#dde7df;
-    --main:#2e7d5b; --main-dark:#1f5e43; --main-soft:#e2f1e8;
-    --ok:#2e7d5b; --ok-soft:#e2f1e8;
-    --need:#2f5d8a; --need-soft:#e5eef8;
-    --warn:#6b4a8a; --warn-soft:#f0e9f6;
+    --bg:#f4f7f5; --card:#ffffff; --card2:#f7faf8; --ink:#17221c; --soft:#66756c; --line:#e1e9e4;
+    --main:#2e7d5b; --main-dark:#1f5e43; --main-soft:#e3f2ea; --on-main:#fff;
+    --need:#2f5d8a; --need-soft:#e6eef8;
+    --warn:#6b4a8a; --warn-soft:#f1eaf7;
+    --shadow:0 1px 2px rgba(16,40,28,.05),0 4px 14px rgba(16,40,28,.05);
+    --r:16px;
   }
-  *{box-sizing:border-box}
-  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
-  header{background:linear-gradient(135deg,var(--main-dark),var(--main));color:#fff;padding:18px 20px 0}
-  header h1{margin:0;font-size:22px;font-weight:650}
-  header p{margin:4px 0 14px;opacity:.9;font-size:14px}
-  nav{display:flex;gap:4px;overflow-x:auto}
-  nav button{background:transparent;border:0;color:#fff;opacity:.85;padding:10px 14px;font-size:15px;cursor:pointer;border-radius:10px 10px 0 0;white-space:nowrap;font-family:inherit}
-  nav button.on{background:var(--bg);color:var(--main);opacity:1;font-weight:600}
-  nav .ic{margin-right:5px}
-  main{max-width:980px;margin:0 auto;padding:18px 16px 60px}
-  section{display:none} section.on{display:block}
-  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-  .pill{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;cursor:pointer;font-size:14px;font-family:inherit;color:var(--ink)}
-  .pill.on{background:var(--main);border-color:var(--main);color:#fff}
-  .pill.bad.on{background:var(--warn);border-color:var(--warn)}
-  .btn{background:var(--main);color:#fff;border:0;border-radius:10px;padding:9px 15px;font-size:14px;cursor:pointer;font-family:inherit;font-weight:600;white-space:nowrap}
+  [data-theme=dark]{
+    --bg:#0e1411; --card:#162019; --card2:#1b261f; --ink:#e5eee8; --soft:#93a69a; --line:#243128;
+    --main:#4dbb8a; --main-dark:#173f2d; --main-soft:#1c3628; --on-main:#08150e;
+    --need:#8db8e6; --need-soft:#1b2838;
+    --warn:#c7a8e6; --warn-soft:#2a2136;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg)}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);font-size:15px;line-height:1.4;transition:background .3s,color .3s}
+  button{font-family:inherit}
+
+  /* ---------- top bar ---------- */
+  .top{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#1f5e43,#2e7d5b);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 0}
+  [data-theme=dark] .top{background:linear-gradient(135deg,#10281d,#173f2d)}
+  .bar1{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:10px;padding-bottom:10px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:.2px}
+  .brand img{width:32px;height:32px;border-radius:9px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+  .sp{flex:1}
+  .round{width:38px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer;display:grid;place-items:center;transition:transform .2s,background .2s}
+  .round:active{transform:scale(.92)}
+  nav{max-width:1000px;margin:0 auto;display:flex;gap:4px}
+  nav button{background:transparent;border:0;color:rgba(255,255,255,.82);padding:10px 14px 12px;font-size:14.5px;cursor:pointer;border-radius:12px 12px 0 0;white-space:nowrap;display:flex;align-items:center;gap:6px;transition:color .2s,background .2s}
+  nav button.on{background:var(--bg);color:var(--main);font-weight:650}
+  nav .ic{font-size:17px}
+
+  main{max-width:1000px;margin:0 auto;padding:16px 16px 40px}
+  section{display:none;animation:fadeIn .25s ease} section.on{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---------- controls ---------- */
+  .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:10px;box-shadow:var(--shadow)}
+  .seg button{flex:1;border:0;background:transparent;color:var(--soft);padding:9px 6px;border-radius:10px;font-size:14px;cursor:pointer;transition:.2s}
+  .seg button.on{background:var(--main);color:var(--on-main);font-weight:650}
+  .scroll{display:flex;gap:7px;overflow-x:auto;padding:2px 0 8px;margin-bottom:4px;scrollbar-width:none}
+  .scroll::-webkit-scrollbar{display:none}
+  .pill{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;cursor:pointer;font-size:13.5px;color:var(--ink);transition:.15s}
+  .pill.on{background:var(--main);border-color:var(--main);color:var(--on-main)}
+  .pill.bad.on{background:var(--warn);border-color:var(--warn);color:var(--card)}
+  .wrap{display:flex;flex-wrap:wrap;gap:7px}
+  .btn{background:var(--main);color:var(--on-main);border:0;border-radius:12px;padding:10px 16px;font-size:14px;cursor:pointer;font-weight:650;white-space:nowrap;transition:transform .15s}
+  .btn:active{transform:scale(.96)}
   .btn.light{background:var(--main-soft);color:var(--main)}
   .btn.ghost{background:transparent;color:var(--soft);border:1px solid var(--line)}
-  .btn.small{padding:5px 10px;font-size:13px;font-weight:500}
-  h2{font-size:17px;margin:22px 0 10px}
-  h2 .count{color:var(--soft);font-weight:400;font-size:14px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
-  .dish{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;display:flex;flex-direction:column;gap:7px}
-  .dish.recent{opacity:.6}
-  .dish .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-  .dish .name{font-weight:600;font-size:15.5px}
+  .btn.small{padding:6px 11px;font-size:13px;font-weight:550;border-radius:10px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
   .meta{color:var(--soft);font-size:13px}
-  .fav{background:none;border:0;font-size:19px;cursor:pointer;line-height:1;padding:0;color:#c9d6cd}
-  .fav.on{color:var(--main)}
+  .note{color:var(--soft);font-size:13.5px;margin:0 0 12px}
+  h2{font-size:16px;margin:20px 0 10px;display:flex;align-items:center;gap:6px}
+  h2 .count{color:var(--soft);font-weight:400;font-size:13.5px}
+  input,select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px;font-family:inherit;background:var(--card);color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--main);outline-offset:-1px}
+
+  /* ---------- cards ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+  .card,.dish,.box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+  .dish{padding:14px;display:flex;flex-direction:column;gap:9px}
+  .dish.recent{opacity:.55}
+  .dish .top2{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .dish .name{font-weight:650;font-size:15.5px}
+  .fav{background:none;border:0;font-size:20px;cursor:pointer;line-height:1;padding:2px;color:var(--line);transition:transform .2s}
+  .fav.on{color:var(--main);transform:scale(1.15)}
   .chips{display:flex;flex-wrap:wrap;gap:5px}
-  .chip{font-size:12.5px;padding:3px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok)}
+  .chip{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--main-soft);color:var(--main)}
   .chip.miss{background:var(--need-soft);color:var(--need)}
-  .nut{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#f7faf8;border-radius:10px;padding:7px 6px;text-align:center}
-  .nut b{display:block;font-size:14px}
+  .nut{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--card2);border-radius:12px;padding:8px 4px;text-align:center}
+  .nut b{display:block;font-size:14.5px}
   .nut span{font-size:11px;color:var(--soft)}
-  .nut2{font-size:12px;color:var(--soft);margin-top:-2px}
-  .health{font-size:12.5px;padding:6px 9px;border-radius:9px}
-  .health.good{background:var(--ok-soft);color:var(--ok)}
+  .nut2{font-size:11.5px;color:var(--soft);margin-top:-4px;text-align:center}
+  .health{font-size:12.5px;padding:7px 10px;border-radius:10px}
+  .health.good{background:var(--main-soft);color:var(--main)}
   .health.bad{background:var(--warn-soft);color:var(--warn)}
-  .dish .act{display:flex;gap:6px;margin-top:auto;padding-top:4px;flex-wrap:wrap}
-  .empty{color:var(--soft);background:#fff;border:1px dashed var(--line);border-radius:12px;padding:16px;text-align:center}
-  .box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:12px}
-  .box h3{margin:0 0 4px;font-size:15px}
-  .box .note{margin:0 0 10px}
-  .kgroup h3{margin:0 0 9px;font-size:13px;color:var(--soft);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-  .tips{margin:10px 0 0;padding:10px 12px;background:var(--main-soft);border-radius:10px;font-size:13.5px}
+  .dish .act{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}
+  .empty{color:var(--soft);background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px;text-align:center}
+  .box{padding:14px;margin-bottom:12px}
+  .box h3{margin:0 0 4px;font-size:15.5px}
+  .sub{margin:0 0 8px;font-size:12px;color:var(--soft);font-weight:650;text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between}
+  .tips{margin:12px 0 0;padding:10px 12px;background:var(--main-soft);border-radius:12px;font-size:13.5px}
   .tips div{margin:3px 0}
-  table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
-  tr:last-child td{border-bottom:0}
-  th{background:#eef4f0;font-size:13px;color:var(--soft);font-weight:600}
-  td.day{font-weight:600;white-space:nowrap}
-  td.day small{display:block;color:var(--soft);font-weight:400}
-  .slot{display:flex;justify-content:space-between;gap:6px;align-items:center}
-  .slot .miss{color:var(--need);font-size:12.5px}
-  .slot .warnl{color:var(--warn);font-size:12.5px}
-  .iconbtn{background:var(--main-soft);color:var(--main);border:0;border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:15px;flex:none}
-  .shop li{list-style:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:7px;display:flex;justify-content:space-between;gap:10px;align-items:center}
-  .shop ul{padding:0;margin:0}
-  .shop small{color:var(--soft)}
-  .note{color:var(--soft);font-size:13.5px;margin:-4px 0 14px}
-  input,select{padding:9px 10px;border:1px solid var(--line);border-radius:9px;font-size:14px;font-family:inherit;background:#fff}
-  form.add{display:grid;gap:10px}
-  .tag{display:inline-flex;align-items:center;gap:6px;background:var(--warn-soft);color:var(--warn);border-radius:999px;padding:5px 6px 5px 11px;font-size:13.5px}
-  .tag button{border:0;background:#fff;color:var(--warn);border-radius:50%;width:20px;height:20px;cursor:pointer;line-height:1}
-  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
-  .toast.on{opacity:1}
-  .hero{background:#fff;border:2px solid var(--main);border-radius:16px;padding:16px;margin-bottom:6px;display:none}
+  .tag{display:inline-flex;align-items:center;gap:6px;background:var(--warn-soft);color:var(--warn);border-radius:999px;padding:5px 6px 5px 12px;font-size:13.5px}
+  .tag button{border:0;background:var(--card);color:var(--warn);border-radius:50%;width:22px;height:22px;cursor:pointer;line-height:1}
+  .hero{background:var(--card);border:2px solid var(--main);border-radius:18px;padding:16px;margin-bottom:6px;display:none;animation:pop .35s ease}
   .hero.on{display:block}
-  .hero .big{font-size:20px;font-weight:650;margin:4px 0}
-  .disclaim{font-size:12.5px;color:var(--soft);margin-top:8px}
-  @media (max-width:600px){
-    header{padding-bottom:14px}
-    nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#fff;border-top:1px solid var(--line);justify-content:space-around;gap:0;padding:4px 0 calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.05)}
-    nav button{color:var(--soft);opacity:1;border-radius:0;padding:5px 2px;font-size:11px;display:flex;flex-direction:column;align-items:center;flex:1}
-    nav button.on{background:none;color:var(--main)}
-    nav .ic{margin:0 0 2px;font-size:20px}
-    main{padding-bottom:96px}
-    .toast{bottom:84px}
-    #planBox table,#planBox tbody,#planBox tr,#planBox td{display:block;border:0}
-    #planBox table{background:none}
-    #planBox tr:first-child{display:none}
-    #planBox tr{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
-    #planBox td.day{background:#eef4f0;display:flex;justify-content:space-between;align-items:baseline}
-    #planBox td:nth-child(2)::before{content:"☀️ Lunch";display:block;font-size:12px;color:var(--soft);margin-bottom:3px}
-    #planBox td:nth-child(3)::before{content:"🌙 Dinner";display:block;font-size:12px;color:var(--soft);margin-bottom:3px}
-    #planBox td:nth-child(3){border-top:1px solid var(--line)}
+  .hero .big{font-size:20px;font-weight:700;margin:4px 0 6px}
+  @keyframes pop{from{transform:scale(.95);opacity:0}to{transform:none;opacity:1}}
+  .disclaim{font-size:12px;color:var(--soft);margin-top:10px}
+
+  /* kitchen */
+  .search{position:sticky;top:calc(var(--topH,108px));z-index:6;background:var(--bg);padding:2px 0 10px}
+  .search input{width:100%;padding-left:38px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2393a69a' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center}
+
+  /* week */
+  .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .day{overflow:hidden}
+  .dhead{display:flex;align-items:baseline;gap:8px;padding:11px 14px;background:var(--card2);border-bottom:1px solid var(--line)}
+  .dhead b{font-size:15px}
+  .dhead .kc{margin-left:auto;font-size:12.5px;color:var(--soft)}
+  .mrow{display:flex;gap:10px;align-items:flex-start;padding:10px 12px 10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+  .mrow:last-child{border-bottom:0}
+  .mi{font-size:18px;width:24px;text-align:center;padding-top:1px}
+  .mtxt{flex:1;min-width:0}
+  .mn{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ms{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;align-items:center}
+  .b{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--soft)}
+  .b.w{background:var(--warn-soft);color:var(--warn)}
+  .b.n{background:var(--need-soft);color:var(--need)}
+  .mdet{display:none;font-size:12.5px;color:var(--soft);margin-top:6px;line-height:1.5}
+  .mrow.open .mdet{display:block}
+  .mrow.open .mn{white-space:normal}
+  .iconbtn{background:var(--main-soft);color:var(--main);border:0;border-radius:10px;width:34px;height:34px;cursor:pointer;font-size:16px;flex:none;transition:transform .3s}
+  .iconbtn:active{transform:rotate(180deg)}
+
+  /* shop */
+  .shop ul{padding:0;margin:0}
+  .shop li{list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center;box-shadow:var(--shadow)}
+  .shop small{color:var(--soft)}
+  form.add{display:grid;gap:10px}
+
+  /* install tip */
+  .install{display:none;align-items:center;gap:10px;background:var(--main-soft);color:var(--ink);border-radius:14px;padding:10px 12px;margin-bottom:14px;font-size:13.5px}
+  .install.on{display:flex}
+  .install .x{background:none;border:0;color:var(--soft);font-size:18px;cursor:pointer}
+  .howto{display:none;font-size:13px;color:var(--soft);margin:-6px 0 14px;padding:0 4px}
+  .howto.on{display:block}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:90vw;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%)}
+
+  /* ---------- intro ---------- */
+  #intro{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;
+    background:radial-gradient(circle at 50% 38%,#3a9a70 0%,#1f5e43 55%,#0f3324 100%);color:#fff;transition:opacity .6s ease,transform .6s ease,filter .6s ease}
+  #intro.out{opacity:0;transform:scale(1.08);filter:blur(6px);pointer-events:none}
+  #intro .center{text-align:center;position:relative;z-index:2}
+  #intro .ring{position:absolute;left:50%;top:50%;width:220px;height:220px;margin:-190px 0 0 -110px;border-radius:50%;border:2px solid rgba(255,255,255,.25);animation:ring 2.2s ease-out infinite}
+  #intro .ring.r2{animation-delay:.7s}
+  @keyframes ring{from{transform:scale(.4);opacity:.9}to{transform:scale(2.2);opacity:0}}
+  #intro .logo{width:130px;height:130px;margin:0 auto 18px;border-radius:34px;background:rgba(255,255,255,.12);backdrop-filter:blur(4px);display:grid;place-items:center;box-shadow:0 10px 40px rgba(0,0,0,.25);animation:logoIn .9s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes logoIn{0%{transform:scale(.2) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}
+  #intro svg{width:92px;height:92px}
+  #intro .steam path{stroke-dasharray:40;stroke-dashoffset:40;animation:steam 1.6s ease-in-out .6s infinite}
+  #intro .steam path:nth-child(2){animation-delay:.85s}
+  #intro .steam path:nth-child(3){animation-delay:1.1s}
+  @keyframes steam{0%{stroke-dashoffset:40;opacity:0;transform:translateY(6px)}40%{opacity:1}100%{stroke-dashoffset:-40;opacity:0;transform:translateY(-8px)}}
+  #intro h1{margin:0;font-size:34px;font-weight:800;letter-spacing:.5px}
+  #intro h1 span{display:inline-block;opacity:0;transform:translateY(22px);filter:blur(6px);animation:letter .55s cubic-bezier(.2,.9,.3,1.2) forwards}
+  @keyframes letter{to{opacity:1;transform:none;filter:none}}
+  #intro p{margin:8px 0 0;opacity:0;animation:fadeUp .6s ease 1.5s forwards;font-size:15px;color:rgba(255,255,255,.85)}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  #intro .load{width:140px;height:4px;border-radius:4px;background:rgba(255,255,255,.2);margin:22px auto 0;overflow:hidden;opacity:0;animation:fadeUp .4s ease 1.6s forwards}
+  #intro .load i{display:block;height:100%;width:0;background:#fff;border-radius:4px;animation:load 1.1s ease 1.7s forwards}
+  @keyframes load{to{width:100%}}
+  #intro .fl{position:absolute;font-size:30px;opacity:0;animation:floatIn 3s ease forwards;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}
+  @keyframes floatIn{0%{opacity:0;transform:translateY(40px) scale(.3) rotate(-30deg)}30%{opacity:.95}100%{opacity:.9;transform:translateY(-20px) scale(1) rotate(10deg)}}
+  #intro .skip{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:12.5px;color:rgba(255,255,255,.6)}
+  @media (prefers-reduced-motion:reduce){#intro *{animation-duration:.01s!important;animation-delay:0s!important}}
+
+  /* ---------- phone ---------- */
+  @media (max-width:640px){
+    .top{padding-bottom:0}
+    .bar1{padding-bottom:10px}
+    nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--card);border-top:1px solid var(--line);justify-content:space-around;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+    nav button{color:var(--soft);border-radius:12px;padding:6px 2px;font-size:11px;flex-direction:column;gap:2px;flex:1}
+    nav button.on{background:var(--main-soft);color:var(--main)}
+    nav .ic{font-size:21px}
+    main{padding:12px 12px calc(96px + env(safe-area-inset-bottom))}
+    .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
+    .grid,.days{grid-template-columns:1fr}
   }
-  @media print{header,nav,.btn,.iconbtn,.row{display:none!important} section{display:none!important} section.print{display:block!important}}
+  @media print{.top,nav,.btn,.iconbtn,.row,#intro,.install{display:none!important} section{display:none!important} section.print{display:block!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>🍳 What to Cook</h1>
-  <p>Ideas for today, a week plan and a shopping list, made for your family.</p>
+<!-- INTRO -->
+<div id="intro">
+  <div class="ring"></div><div class="ring r2"></div>
+  <span class="fl" style="left:12%;top:18%;animation-delay:.3s">🍅</span>
+  <span class="fl" style="right:14%;top:14%;animation-delay:.5s">🥕</span>
+  <span class="fl" style="left:8%;top:62%;animation-delay:.7s">🧅</span>
+  <span class="fl" style="right:10%;top:58%;animation-delay:.4s">🍋</span>
+  <span class="fl" style="left:24%;bottom:12%;animation-delay:.9s">🥚</span>
+  <span class="fl" style="right:24%;bottom:14%;animation-delay:.6s">🌶️</span>
+  <span class="fl" style="left:44%;top:8%;animation-delay:1s">🍚</span>
+  <div class="center">
+    <div class="logo">
+      <svg viewBox="0 0 120 120" fill="none">
+        <g class="steam" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9">
+          <path d="M46 48 C38 38 54 30 46 18"/><path d="M60 48 C52 38 68 30 60 18"/><path d="M74 48 C66 38 82 30 74 18"/>
+        </g>
+        <path d="M16 58 H104 A44 38 0 0 1 16 58 Z" fill="#fff"/>
+        <rect x="46" y="93" width="28" height="7" rx="3.5" fill="#fff"/>
+      </svg>
+    </div>
+    <h1 id="introTitle">What to Cook</h1>
+    <p>Fresh ideas for every meal</p>
+    <div class="load"><i></i></div>
+  </div>
+  <div class="skip">Tap to skip</div>
+</div>
+
+<div class="top" id="top">
+  <div class="bar1">
+    <div class="brand"><img src="icon-192.png" alt="">What to Cook</div>
+    <div class="sp"></div>
+    <button class="round" id="themeBtn" title="Light / dark theme">🌙</button>
+  </div>
   <nav id="tabs">
     <button data-t="today" class="on"><span class="ic">🍽️</span>Today</button>
-    <button data-t="kitchen"><span class="ic">🧺</span>Kitchen</button>
     <button data-t="week"><span class="ic">📅</span>Week</button>
+    <button data-t="kitchen"><span class="ic">🧺</span>Kitchen</button>
     <button data-t="shop"><span class="ic">🛒</span>Shopping</button>
     <button data-t="family"><span class="ic">👪</span>Family</button>
   </nav>
-</header>
+</div>
 
 <main>
+  <div class="install" id="install">
+    <span style="font-size:22px">📲</span>
+    <div style="flex:1"><b>Use it as a full-screen app</b><br><span class="meta">Add it to your home screen: no address bar, opens like an app.</span></div>
+    <button class="btn small" id="installBtn">Install</button>
+    <button class="x" id="installX" title="Close">×</button>
+  </div>
+  <div class="howto" id="howto"></div>
+
   <!-- TODAY -->
   <section id="today" class="on">
-    <div class="row" id="mealF"></div>
-    <div class="row" id="typeF"></div>
-    <div class="row" id="cuiF"></div>
+    <div class="seg" id="mealF"></div>
+    <div class="scroll" id="typeF"></div>
+    <div class="scroll" id="cuiF"></div>
     <div class="row">
       <button class="btn" id="surprise">🎲 Surprise me</button>
-      <span class="note" id="haveNote" style="margin:0"></span>
+      <span class="meta" id="haveNote"></span>
     </div>
     <div class="hero" id="hero"></div>
     <div id="todayList"></div>
   </section>
 
-  <!-- KITCHEN -->
-  <section id="kitchen">
-    <p class="note">Tap what you have at home now. Salt, oil, spices, ginger-garlic and green chilli are always counted as "at home".</p>
-    <div class="row">
-      <button class="btn light small" id="allOn">Select all</button>
-      <button class="btn light small" id="allOff">Clear all</button>
-    </div>
-    <div id="kgroups"></div>
-  </section>
-
   <!-- WEEK -->
   <section id="week">
     <div class="row">
-      <button class="btn" id="newPlan">✨ Make a new week plan</button>
+      <button class="btn" id="newPlan">✨ New week plan</button>
       <button class="btn light" id="printPlan">🖨 Print</button>
     </div>
-    <p class="note">Lunch and dinner for 7 days. No repeats, a mix of veg, chicken, mutton, fish and eggs. It follows your Family settings (health, cuisines, foods to avoid). Tap ↻ to change one meal.</p>
+    <p class="note">Breakfast, lunch and dinner for 7 days, following your Family settings. Tap a meal for details, ↻ to change it.</p>
     <div id="planBox"></div>
+  </section>
+
+  <!-- KITCHEN -->
+  <section id="kitchen">
+    <div class="search"><input id="kSearch" type="search" placeholder="Search items, e.g. paneer, dates…"></div>
+    <div class="row" style="justify-content:space-between">
+      <span class="meta" id="kCount"></span>
+      <span><button class="btn light small" id="allOn">Select all</button> <button class="btn ghost small" id="allOff">Clear</button></span>
+    </div>
+    <div id="kgroups"></div>
+    <div class="box">
+      <h3>➕ Item not in the list?</h3>
+      <form class="row" id="myIngForm" style="margin:8px 0 0">
+        <input id="myIngIn" placeholder="e.g. Tofu, Avocado, Fish fillet" style="flex:1;min-width:180px">
+        <button class="btn small" type="submit">Add to my kitchen</button>
+      </form>
+      <div class="meta" style="margin-top:6px">Your own items can be used in "Our own dishes" (Family tab).</div>
+    </div>
+    <p class="note">Salt, oil, spices, ginger-garlic and green chilli are always counted as "at home".</p>
   </section>
 
   <!-- SHOP -->
   <section id="shop">
     <div class="row">
-      <button class="btn" id="copyShop">📋 Copy list (for WhatsApp)</button>
+      <button class="btn" id="copyShop">📋 Copy for WhatsApp</button>
       <button class="btn light" id="printShop">🖨 Print</button>
     </div>
-    <p class="note">Things the week plan needs that are not in your kitchen. Tap "Got it" after buying: it moves into Kitchen.</p>
+    <p class="note">What this week's plan needs that is not in your kitchen. Tap "Got it" after buying.</p>
     <div class="shop" id="shopBox"></div>
   </section>
 
@@ -172,11 +305,10 @@
     <div class="box">
       <h3>🩺 Health concerns</h3>
       <p class="note">Tick what anyone at home has. Each dish then shows if it suits or what to watch.</p>
-      <div class="chips" id="healthF"></div>
-      <div class="row" style="margin:12px 0 0">
-        <span class="meta">Dishes that don't suit:</span>
-        <button class="pill" data-hm="warn">Show with a warning</button>
-        <button class="pill" data-hm="hide">Hide them</button>
+      <div class="wrap" id="healthF"></div>
+      <div class="sub" style="margin-top:14px">Dishes that don't suit</div>
+      <div class="seg" id="hmSeg" style="max-width:360px;box-shadow:none">
+        <button data-hm="warn">Show with warning</button><button data-hm="hide">Hide them</button>
       </div>
       <div id="healthTips"></div>
       <div class="disclaim">General food guidance only, with approximate values. Always follow your doctor's or dietitian's advice.</div>
@@ -184,23 +316,24 @@
 
     <div class="box">
       <h3>🌍 Cuisines we like</h3>
-      <p class="note">Pick one or more. None picked = all cuisines.</p>
-      <div class="chips" id="cuiPref"></div>
+      <p class="note">None picked = all cuisines.</p>
+      <div class="wrap" id="cuiPref"></div>
     </div>
 
     <div class="box">
       <h3>🚫 Foods to avoid / disliked</h3>
       <p class="note">Dishes with these are never suggested or planned.</p>
-      <div class="kgroup"><h3>Taste &amp; style</h3><div class="chips" id="avoidTags"></div></div>
-      <div class="kgroup" style="margin-top:12px"><h3>Ingredients</h3><div class="chips" id="avoidIngs"></div></div>
-      <div class="kgroup" style="margin-top:12px"><h3>Any food by name</h3>
-        <form class="row" id="wordForm" style="margin-bottom:8px">
-          <input id="wordIn" placeholder="e.g. Parotta, Biryani, Pasta" style="flex:1;min-width:180px">
-          <button class="btn small" type="submit">Add</button>
-        </form>
-        <div class="chips" id="avoidWords"></div>
-      </div>
-      <div class="kgroup" style="margin-top:12px"><h3>Dishes you hid</h3><div class="chips" id="hiddenList"></div></div>
+      <div class="sub">Taste &amp; style</div><div class="wrap" id="avoidTags"></div>
+      <div class="sub" style="margin-top:14px">Any food by name</div>
+      <form class="row" id="wordForm" style="margin-bottom:8px">
+        <input id="wordIn" placeholder="e.g. Parotta, Biryani, Pasta" style="flex:1;min-width:170px">
+        <button class="btn small" type="submit">Add</button>
+      </form>
+      <div class="wrap" id="avoidWords"></div>
+      <div class="sub" style="margin-top:14px">Ingredients</div>
+      <input id="aiSearch" type="search" placeholder="Search ingredient…" style="width:100%;margin-bottom:8px">
+      <div class="wrap" id="avoidIngs"></div>
+      <div class="sub" style="margin-top:14px">Dishes you hid</div><div class="wrap" id="hiddenList"></div>
     </div>
 
     <div class="box">
@@ -221,14 +354,22 @@
         <div class="row" style="margin:0">
           <span class="meta">Nutrition per serving (optional):</span>
           <input id="fK" type="number" placeholder="kcal" style="width:80px">
-          <input id="fP" type="number" placeholder="Protein g" style="width:95px">
-          <input id="fC" type="number" placeholder="Carbs g" style="width:90px">
+          <input id="fP" type="number" placeholder="Protein g" style="width:100px">
+          <input id="fC" type="number" placeholder="Carbs g" style="width:92px">
           <input id="fF" type="number" placeholder="Fat g" style="width:80px">
         </div>
-        <div><div class="meta" style="margin:0 0 6px">Main ingredients:</div><div class="chips" id="fIngs"></div></div>
+        <input id="fSearch" type="search" placeholder="Search main ingredients…">
+        <div class="wrap" id="fIngs" style="max-height:220px;overflow:auto"></div>
         <div><button class="btn" type="submit">Add dish</button></div>
       </form>
       <div class="grid" id="mineList" style="margin-top:14px"></div>
+    </div>
+
+    <div class="box">
+      <h3>🎨 Theme</h3>
+      <div class="seg" id="themeSeg" style="max-width:300px;box-shadow:none;margin:8px 0 0">
+        <button data-th="light">☀️ Light</button><button data-th="dark">🌙 Dark</button>
+      </div>
     </div>
   </section>
 </main>
@@ -236,16 +377,21 @@
 
 <script>
 /* ---------- Ingredients ---------- */
-const ING_GROUPS = [
-  ["Meat, fish & eggs", [["chicken","Chicken"],["mutton","Mutton / beef"],["mince","Mince (keema)"],["fish","Fish"],["prawns","Prawns"],["eggs","Eggs"]]],
-  ["Lentils, beans & paneer", [["dal","Toor / masoor dal"],["moong","Moong dal"],["chana","Chickpeas (chana)"],["rajma","Kidney beans (rajma)"],["paneer","Paneer"]]],
-  ["Vegetables", [["onion","Onion"],["tomato","Tomato"],["potato","Potato"],["spinach","Spinach"],["cauliflower","Cauliflower"],["okra","Okra (bhindi)"],["brinjal","Brinjal"],["peas","Green peas"],["carrot","Carrot"],["beans","Green beans"],["capsicum","Capsicum"],["cabbage","Cabbage"],["mushroom","Mushroom"],["coriander","Coriander leaves"],["lemon","Lemon"],["coconut","Coconut"]]],
-  ["Rice, flour & grains", [["rice","Rice"],["atta","Wheat flour (atta)"],["bread","Bread"],["parotta","Parotta / maida"],["batter","Idli / dosa batter"],["pasta","Pasta"],["rava","Semolina (rava)"],["poha","Poha"],["vermicelli","Vermicelli"],["oats","Oats"]]],
-  ["Dairy", [["milk","Milk"],["curd","Curd / yogurt"],["butter","Butter / ghee"],["cheese","Cheese"],["cream","Fresh cream"]]],
+const ING_BASE = [
+  ["Meat, fish & eggs", [["chicken","Chicken"],["mutton","Mutton"],["beef","Beef"],["mince","Mince (keema)"],["fish","Fish"],["prawns","Prawns"],["crab","Crab"],["eggs","Eggs"]]],
+  ["Lentils, beans & paneer", [["dal","Toor / masoor dal"],["moong","Moong dal"],["urad","Urad dal"],["chanadal","Chana dal"],["greengram","Whole green gram"],["chana","Chickpeas (white chana)"],["blackchana","Black chana (kadala)"],["rajma","Kidney beans (rajma)"],["favabeans","Fava beans (foul)"],["soya","Soya chunks"],["besan","Gram flour (besan)"],["paneer","Paneer"]]],
+  ["Vegetables", [["onion","Onion"],["tomato","Tomato"],["potato","Potato"],["sweetpotato","Sweet potato"],["spinach","Spinach"],["methi","Fenugreek leaves (methi)"],["cauliflower","Cauliflower"],["broccoli","Broccoli"],["okra","Okra (bhindi)"],["brinjal","Brinjal"],["peas","Green peas"],["carrot","Carrot"],["beans","Green beans"],["capsicum","Capsicum"],["cabbage","Cabbage"],["mushroom","Mushroom"],["drumstick","Drumstick"],["bottlegourd","Bottle gourd (lauki)"],["bittergourd","Bitter gourd"],["pumpkin","Pumpkin"],["beetroot","Beetroot"],["cucumber","Cucumber"],["corn","Sweet corn"],["coriander","Coriander leaves"],["mint","Mint leaves"],["lemon","Lemon"],["coconut","Coconut"]]],
+  ["Rice, flour & grains", [["rice","Rice"],["brownrice","Brown rice"],["atta","Wheat flour (atta)"],["parotta","Maida / parotta"],["bread","Bread"],["khubz","Khubz / pita"],["batter","Idli / dosa batter"],["riceflour","Rice flour"],["ragi","Ragi flour"],["millet","Millets"],["dalia","Broken wheat (dalia)"],["quinoa","Quinoa"],["pasta","Pasta"],["noodles","Noodles"],["rava","Semolina (rava)"],["poha","Poha"],["vermicelli","Vermicelli"],["oats","Oats"]]],
+  ["Dairy", [["milk","Milk"],["curd","Curd / yogurt"],["labneh","Labneh"],["butter","Butter / ghee"],["cheese","Cheese"],["cream","Fresh cream"]]],
+  ["Fruits, nuts & others", [["banana","Banana"],["apple","Apple"],["dates","Dates"],["nuts","Nuts / raisins"],["tamarind","Tamarind"],["tahini","Tahini / sesame"],["zaatar","Za'atar"],["olives","Olives"]]],
 ];
-const ING_NAME = {}; ING_GROUPS.forEach(g=>g[1].forEach(([k,n])=>ING_NAME[k]=n));
+let ING_GROUPS = [], ING_NAME = {};
+function buildIngs(){
+  ING_GROUPS = ING_BASE.concat(S.myIngs.length ? [["My own items", S.myIngs.map(x=>[x.k,x.n])]] : []);
+  ING_NAME = {}; ING_GROUPS.forEach(g=>g[1].forEach(([k,n])=>ING_NAME[k]=n));
+}
 
-const TYPES = {veg:"🥦 Veg", chicken:"🍗 Chicken", mutton:"🥩 Mutton", fish:"🐟 Fish", egg:"🥚 Egg"};
+const TYPES = {veg:"🥦 Veg", chicken:"🍗 Chicken", mutton:"🥩 Mutton / beef", fish:"🐟 Fish", egg:"🥚 Egg"};
 const CUI = {S:"South Indian", N:"North Indian", A:"Arabic", I:"Indo-Chinese", C:"Continental"};
 const STYLE = {spicy:"🌶️ Spicy", fried:"🍟 Deep-fried", sweet:"🍬 Sweet", rich:"🧈 Creamy / rich"};
 
@@ -322,42 +468,99 @@ const BASE = [
  ["Lentil soup (shorbat adas) & bread","🥣","LD","veg",35,["dal","onion","carrot","lemon","bread"],"A",[],[380,18,60,8,12,750,6]],
  ["Veg fried rice","🍚","LD","veg",25,["rice","carrot","capsicum","cabbage","beans"],"I",[],[450,9,74,13,5,1000,5]],
  ["Pasta in tomato sauce","🍝","LD","veg",25,["pasta","tomato","onion","capsicum","cheese"],"C",[],[520,17,80,14,6,750,10]],
+ // more breakfast
+ ["Ragi dosa & chutney","🥞","B","veg",25,["ragi","onion","coconut"],"S",[],[300,8,52,7,6,400,2]],
+ ["Pesarattu (green gram dosa)","🥞","B","veg",30,["greengram","onion"],"S",[],[320,16,44,9,9,400,3]],
+ ["Medu vada & sambar","🍩","B","veg",40,["urad","dal","tomato"],"S",["fried"],[450,15,52,20,8,700,4]],
+ ["Onion tomato uttapam","🥞","B","veg",25,["batter","onion","tomato","capsicum"],"S",[],[380,10,62,10,5,600,5]],
+ ["Idiyappam & egg curry","🍜","BLD","egg",35,["riceflour","eggs","coconut","onion"],"S",[],[450,16,60,16,4,600,4]],
+ ["Puttu & kadala curry","🍚","B","veg",40,["riceflour","blackchana","coconut"],"S",[],[480,16,76,12,12,650,4]],
+ ["Millet upma","🥣","B","veg",25,["millet","onion","carrot","beans"],"S",[],[320,9,50,9,8,450,3]],
+ ["Ragi porridge","🥣","B","veg",10,["ragi","milk"],"S",[],[260,9,44,5,5,100,10]],
+ ["Methi thepla & curd","🫓","B","veg",30,["atta","methi","curd"],"N",[],[400,12,56,14,7,550,4]],
+ ["Besan chilla","🥞","B","veg",20,["besan","onion","tomato"],"N",[],[320,15,36,12,7,450,4]],
+ ["Paneer paratha","🫓","B","veg",35,["atta","paneer"],"N",[],[480,20,50,22,6,550,3]],
+ ["Chole bhature","🍛","BLD","veg",60,["chana","parotta","onion","tomato"],"N",["fried","spicy"],[750,20,90,34,12,1000,6]],
+ ["Foul medames & khubz","🫘","B","veg",20,["favabeans","tomato","lemon","khubz"],"A",[],[420,20,60,10,16,700,5]],
+ ["Hummus, eggs & khubz","🥙","B","egg",15,["chana","tahini","lemon","khubz","eggs"],"A",[],[450,20,50,19,10,750,3]],
+ ["Za'atar manakish","🫓","B","veg",25,["khubz","zaatar","cheese"],"A",[],[420,12,52,18,4,800,2]],
+ ["Labneh, cucumber & khubz","🥒","B","veg",10,["labneh","cucumber","khubz","olives"],"A",[],[380,15,45,15,5,900,6]],
+ ["Chebab (Emirati pancakes) & dates","🥞","B","egg",25,["parotta","eggs","milk","dates"],"A",["sweet"],[420,10,64,13,3,300,22]],
+ ["Banana oats bowl","🍌","B","veg",10,["oats","banana","milk","nuts"],"C",[],[380,13,58,11,7,100,20]],
+ ["Vegetable sandwich","🥪","B","veg",15,["bread","cucumber","tomato","cheese"],"C",[],[330,12,42,12,5,650,6]],
+ ["Boiled eggs & fruit","🥚","B","egg",15,["eggs","banana","apple"],"C",[],[300,14,40,10,6,150,26]],
+ // more lunch / dinner
+ ["Kerala beef fry & rice","🥩","LD","mutton",70,["beef","coconut","onion","rice"],"S",["spicy"],[700,36,65,32,4,800,3]],
+ ["Chicken chettinad & rice","🍗","LD","chicken",50,["chicken","coconut","onion","tomato","rice"],"S",["spicy"],[650,36,68,24,4,900,5]],
+ ["Egg roast & appam","🥚","LD","egg",35,["eggs","onion","tomato","batter"],"S",[],[480,18,58,18,5,650,6]],
+ ["Fish moilee & rice","🐟","LD","fish",40,["fish","coconut","onion","tomato","rice"],"S",[],[560,30,62,20,3,700,5]],
+ ["Crab masala & rice","🦀","LD","fish",45,["crab","onion","tomato","rice"],"S",["spicy"],[500,26,66,14,3,950,5]],
+ ["Drumstick sambar & beans poriyal","🍛","LD","veg",40,["dal","drumstick","beans","coconut","rice"],"S",[],[470,16,80,9,12,700,6]],
+ ["Rasam rice & potato fry","🍲","LD","veg",30,["tamarind","tomato","rice","potato"],"S",[],[430,9,78,10,5,800,6]],
+ ["Bisi bele bath","🍲","LD","veg",45,["rice","dal","carrot","beans","peas","tamarind"],"S",[],[480,15,80,11,10,800,5]],
+ ["Lauki moong kootu & rice","🥣","LD","veg",35,["moong","bottlegourd","coconut","rice"],"S",[],[430,15,72,9,9,500,4]],
+ ["Bitter gourd fry & dal rice","🥒","LD","veg",35,["bittergourd","dal","rice"],"S",[],[450,15,76,10,11,600,4]],
+ ["Pumpkin erissery & rice","🎃","LD","veg",35,["pumpkin","greengram","coconut","rice"],"S",[],[460,14,80,10,10,450,8]],
+ ["Beetroot thoran & sambar rice","🥗","LD","veg",35,["beetroot","coconut","dal","rice"],"S",[],[470,15,80,10,11,700,9]],
+ ["Kadai paneer & roti","🧀","LD","veg",35,["paneer","capsicum","onion","tomato","atta"],"N",["spicy"],[560,22,48,30,6,750,7]],
+ ["Aloo methi & dal rice","🥔","LD","veg",35,["potato","methi","dal","rice"],"N",[],[480,14,84,10,9,600,4]],
+ ["Lauki chana dal & roti","🥒","LD","veg",35,["bottlegourd","chanadal","atta"],"N",[],[400,17,60,10,12,550,5]],
+ ["Soya chunks curry & rice","🍛","LD","veg",35,["soya","onion","tomato","rice"],"N",[],[520,30,70,12,10,700,6]],
+ ["Spinach dal & millet roti","🍛","LD","veg",35,["dal","spinach","millet"],"N",[],[400,18,58,9,13,500,3]],
+ ["Chicken harees","🥣","LD","chicken",90,["chicken","dalia","butter"],"A",[],[450,30,55,12,8,600,2]],
+ ["Chicken thareed","🍲","LD","chicken",60,["chicken","khubz","potato","carrot","tomato"],"A",[],[550,32,58,18,6,850,6]],
+ ["Bamia (okra stew) & rice","🍲","LD","mutton",70,["okra","mutton","tomato","rice"],"A",[],[620,30,70,22,7,800,8]],
+ ["Mujaddara (lentils & rice)","🍚","LD","veg",45,["dal","rice","onion"],"A",[],[480,17,80,10,11,500,4]],
+ ["Falafel wrap","🌯","LD","veg",40,["chana","khubz","tomato","cucumber","tahini"],"A",["fried"],[600,20,70,26,12,1000,6]],
+ ["Chicken noodle soup","🍜","LD","chicken",30,["chicken","noodles","carrot","cabbage"],"I",[],[380,26,48,8,4,1000,5]],
+ ["Veg hakka noodles","🍜","LD","veg",25,["noodles","cabbage","carrot","capsicum"],"I",[],[480,12,76,14,5,1100,6]],
+ ["Chilli chicken & fried rice","🌶️","LD","chicken",45,["chicken","capsicum","onion","rice"],"I",["fried","spicy"],[720,34,80,28,3,1300,6]],
+ ["Gobi manchurian & noodles","🥦","LD","veg",40,["cauliflower","noodles","capsicum"],"I",["fried"],[620,13,84,24,6,1300,8]],
+ ["Grilled chicken & quinoa salad","🥗","LD","chicken",35,["chicken","quinoa","cucumber","tomato","lemon"],"C",[],[450,38,40,14,7,500,5]],
+ ["Baked chicken & sweet potato","🍠","LD","chicken",45,["chicken","sweetpotato","broccoli"],"C",[],[450,38,40,14,7,450,8]],
+ ["Chicken soup & bread","🥣","LD","chicken",40,["chicken","carrot","beans","bread"],"C",[],[330,28,35,8,5,700,5]],
+ ["Veg stir-fry & brown rice","🥦","LD","veg",25,["brownrice","broccoli","carrot","capsicum","mushroom"],"C",[],[420,12,70,10,9,600,7]],
+ ["Sweet corn veg soup & toast","🌽","LD","veg",25,["corn","carrot","beans","cabbage","bread"],"C",[],[300,9,52,6,7,750,9]],
 ];
 
 /* ---------- Health rules (per serving, approximate) ---------- */
 const HEALTH = {
-  bp:    {n:"High BP", tip:"Less salt; skip pickles, papad and sauces; more fruit, vegetables and dal.",
+  bp:    {n:"High BP", s:"BP", tip:"Less salt; skip pickles, papad and sauces; more fruit, vegetables and dal.",
           test:d=> d.nut && d.nut[5]>800 ? `high salt (${d.nut[5]} mg sodium)` : null},
-  sugar: {n:"Diabetes / sugar", tip:"Half the rice, more dal, vegetables and salad; choose roti, brown rice or millets; avoid sweets.",
+  sugar: {n:"Diabetes / sugar", s:"Sugar", tip:"Half the rice, more dal, vegetables and salad; choose roti, brown rice or millets; avoid sweets.",
           test:d=> d.tags.includes("sweet") ? "sweet dish" : (d.nut && d.nut[2]>70 ? `high carbs (${d.nut[2]} g)` : null)},
-  chol:  {n:"High cholesterol", tip:"Grill or steam instead of frying; little butter, ghee and cream; fish and chicken over red meat.",
+  chol:  {n:"High cholesterol", s:"Cholesterol", tip:"Grill or steam instead of frying; little butter, ghee and cream; fish and chicken over red meat.",
           test:d=> d.tags.includes("fried") ? "deep-fried" : d.t==="mutton" ? "red meat" : d.tags.includes("rich") ? "butter / cream / ghee" : (d.nut && d.nut[3]>25 ? `high fat (${d.nut[3]} g)` : null)},
-  weight:{n:"Weight loss", tip:"Smaller rice/roti portion, more salad and protein; avoid fried and creamy dishes.",
+  weight:{n:"Weight loss", s:"Weight", tip:"Smaller rice/roti portion, more salad and protein; avoid fried and creamy dishes.",
           test:d=> d.nut && d.nut[0]>550 ? `high calories (${d.nut[0]} kcal)` : (d.tags.includes("fried") ? "deep-fried" : null)},
-  acid:  {n:"Acidity / gastric", tip:"Mild spice, no deep-fried food, eat early dinner; curd rice and khichdi are gentle.",
+  acid:  {n:"Acidity / gastric", s:"Acidity", tip:"Mild spice, no deep-fried food, early dinner; curd rice and khichdi are gentle.",
           test:d=> d.tags.includes("spicy") ? "spicy" : d.tags.includes("fried") ? "deep-fried" : null},
 };
+const MEALS = [["breakfast","🌅","Breakfast"],["lunch","☀️","Lunch"],["dinner","🌙","Dinner"]];
 
 /* ---------- State ---------- */
 const KEY = "what-to-cook-v1";
 const S = Object.assign({have:["onion","tomato","rice","atta","dal","eggs","potato","milk","curd"], favs:[], hist:[], plan:null, custom:[],
-  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[]}, JSON.parse(localStorage.getItem(KEY)||"{}"));
+  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[], myIngs:[], theme:null, installHidden:false},
+  JSON.parse(localStorage.getItem(KEY)||"{}"));
+if(S.plan && S.plan.days && S.plan.days[0] && !("breakfast" in S.plan.days[0])) S.plan=null;   // old 2-meal plan
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
-let mealF = defaultMeal(), typeF = "all", cuiF = "all";
+buildIngs();
+let mealF = defaultMeal(), typeF = "all", cuiF = "all", kQuery = "", aiQuery = "", fQuery = "";
 
 function dishes(){
   const base = BASE.map((d,i)=>({id:"b"+i,n:d[0],e:d[1],m:d[2],t:d[3],min:d[4],need:d[5],c:d[6],tags:d[7],nut:d[8]}));
   return base.concat(S.custom.map(d=>Object.assign({tags:[],c:"N",nut:null},d)));
 }
-function byId(id){ return dishes().find(d=>d.id===id); }
+let DCACHE=null; function all(){ return DCACHE||(DCACHE=dishes()); } function dirty(){ DCACHE=null; }
+function byId(id){ return all().find(d=>d.id===id); }
 function missing(d){ const h=new Set(S.have); return d.need.filter(i=>!h.has(i)); }
 function issues(d){ return S.health.map(k=>{ const r=HEALTH[k].test(d); return r?{k,r}:null; }).filter(Boolean); }
 function avoided(d){
-  if(S.hidden.includes(d.id)) return "hidden";
-  if(d.need.some(i=>S.avoidIngs.includes(i))) return "ingredient";
-  if(d.tags.some(t=>S.avoidTags.includes(t))) return "style";
-  const nm=d.n.toLowerCase(); if(S.avoidWords.some(w=>nm.includes(w.toLowerCase()))) return "name";
-  return null;
+  if(S.hidden.includes(d.id)) return true;
+  if(d.need.some(i=>S.avoidIngs.includes(i))) return true;
+  if(d.tags.some(t=>S.avoidTags.includes(t))) return true;
+  const nm=d.n.toLowerCase(); return S.avoidWords.some(w=>nm.includes(w.toLowerCase()));
 }
 function allowed(d){
   if(avoided(d)) return false;
@@ -377,23 +580,64 @@ function fmt(d){ return String(d.getDate()).padStart(2,"0")+"-"+MON[d.getMonth()
 function defaultMeal(){ const h=new Date().getHours(); return h<11?"B":(h<16?"L":"D"); }
 function fitsMeal(d,m){ return m==="B" ? d.m.includes("B") : d.m.includes("LD"); }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
-function toast(t){ const el=document.getElementById("toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("on"),1800); }
+function toast(t){ const el=document.getElementById("toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("on"),2000); }
 function pills(id, entries, cur, attr){ document.getElementById(id).innerHTML = entries.map(([k,n])=>`<button class="pill ${cur===k?"on":""}" data-${attr}="${k}">${n}</button>`).join(""); }
+function $(id){ return document.getElementById(id); }
+
+/* ---------- Theme ---------- */
+function applyTheme(){
+  const t = S.theme || (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  document.documentElement.dataset.theme=t;
+  $("themeBtn").textContent = t==="dark" ? "☀️" : "🌙";
+  document.querySelector('meta[name="theme-color"]').content = t==="dark" ? "#10281d" : "#1f5e43";
+  document.querySelectorAll("[data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===t));
+}
+function setTheme(t){ S.theme=t; save(); applyTheme(); }
+$("themeBtn").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+
+/* ---------- Intro ---------- */
+(function intro(){
+  const el=$("intro");
+  if(sessionStorage.getItem("wtc-intro")){ el.remove(); return; }
+  sessionStorage.setItem("wtc-intro","1");
+  const t=$("introTitle"); t.innerHTML=[...t.textContent].map((c,i)=>`<span style="animation-delay:${.55+i*.055}s">${c===" "?"&nbsp;":c}</span>`).join("");
+  let done=false; const end=()=>{ if(done) return; done=true; el.classList.add("out"); setTimeout(()=>el.remove(),650); };
+  el.addEventListener("click",end); setTimeout(end,3000);
+})();
+
+/* ---------- Install as app (full screen) ---------- */
+let deferredPrompt=null;
+const isStandalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
+const isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+function showInstall(){ $("install").classList.toggle("on", isPhone && !isStandalone && !S.installHidden); }
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredPrompt=e; showInstall(); });
+$("installBtn").onclick=async()=>{
+  if(deferredPrompt){ deferredPrompt.prompt(); const r=await deferredPrompt.userChoice; deferredPrompt=null; if(r.outcome==="accepted"){ S.installHidden=true; save(); showInstall(); } return; }
+  const h=$("howto");
+  h.innerHTML = isIOS ? "On iPhone: open this page in <b>Safari</b> → tap <b>Share</b> (□↑) → <b>Add to Home Screen</b> → Add. Then open it from the new icon." :
+                        "On Android: in <b>Chrome</b> tap <b>⋮</b> (top right) → <b>Add to Home screen</b> or <b>Install app</b>. Then open it from the new icon.";
+  h.classList.toggle("on");
+};
+$("installX").onclick=()=>{ S.installHidden=true; save(); showInstall(); $("howto").classList.remove("on"); };
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 /* ---------- Tabs ---------- */
-document.getElementById("tabs").onclick = e=>{
+$("tabs").onclick = e=>{
   const b=e.target.closest("button"); if(!b) return;
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll("main section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.t));
-  window.scrollTo(0,0); render();
+  window.scrollTo({top:0}); render();
 };
+function setTopH(){ document.documentElement.style.setProperty("--topH", $("top").offsetHeight+"px"); }
+window.addEventListener("resize",setTopH);
 
 /* ---------- Dish card ---------- */
 function nutBlock(d){
   if(!d.nut) return `<div class="nut2">Nutrition not added</div>`;
   const [k,p,c,f,fi,na,su]=d.nut;
   return `<div class="nut"><div><b>${k}</b><span>kcal</span></div><div><b>${p} g</b><span>protein</span></div><div><b>${c} g</b><span>carbs</span></div><div><b>${f} g</b><span>fat</span></div></div>`+
-    (fi!=null?`<div class="nut2">Fibre ${fi} g · Sodium ${na} mg · Sugar ${su} g · approx. per serving</div>`:"");
+    (fi!=null?`<div class="nut2">Fibre ${fi} g · Sodium ${na} mg · Sugar ${su} g · approx.</div>`:"");
 }
 function healthBlock(d){
   if(!S.health.length) return "";
@@ -406,7 +650,7 @@ function card(d, opts={}){
   const recent = ds!==null && ds<3;
   const ings = d.need.map(i=>`<span class="chip ${miss.includes(i)?"miss":""}">${miss.includes(i)?"buy ":""}${esc(ING_NAME[i]||i)}</span>`).join("");
   return `<div class="dish ${recent?"recent":""}">
-    <div class="top"><div><div class="name">${d.e} ${esc(d.n)}</div>
+    <div class="top2"><div><div class="name">${d.e} ${esc(d.n)}</div>
       <div class="meta">${TYPES[d.t]} · ${CUI[d.c]||""} · ${d.min} min${d.tags.length?" · "+d.tags.map(t=>STYLE[t].split(" ")[0]).join(""):""}${ds!==null?` · cooked ${ds===0?"today":ds===1?"yesterday":ds+" days ago"}`:""}</div></div>
       <button class="fav ${fav?"on":""}" data-fav="${d.id}" title="Family favourite">♥</button></div>
     ${nutBlock(d)}
@@ -419,78 +663,95 @@ function card(d, opts={}){
 /* ---------- Today ---------- */
 function filters(){
   pills("mealF",[["B","🌅 Breakfast"],["L","☀️ Lunch"],["D","🌙 Dinner"]],mealF,"m");
-  pills("typeF",[["all","All"],...Object.entries(TYPES)],typeF,"y");
+  document.querySelectorAll("#mealF .pill").forEach(b=>b.classList.remove("pill"));
+  pills("typeF",[["all","All types"],...Object.entries(TYPES)],typeF,"y");
   const cs = S.cuisines.length ? S.cuisines : Object.keys(CUI);
   if(cuiF!=="all" && !cs.includes(cuiF)) cuiF="all";
   pills("cuiF",[["all","🌍 All cuisines"],...cs.map(k=>[k,CUI[k]])],cuiF,"cu");
 }
-document.getElementById("mealF").onclick=e=>{const b=e.target.closest("[data-m]"); if(b){mealF=b.dataset.m; hideHero(); render();}};
-document.getElementById("typeF").onclick=e=>{const b=e.target.closest("[data-y]"); if(b){typeF=b.dataset.y; hideHero(); render();}};
-document.getElementById("cuiF").onclick=e=>{const b=e.target.closest("[data-cu]"); if(b){cuiF=b.dataset.cu; hideHero(); render();}};
+$("mealF").onclick=e=>{const b=e.target.closest("[data-m]"); if(b){mealF=b.dataset.m; hideHero(); render();}};
+$("typeF").onclick=e=>{const b=e.target.closest("[data-y]"); if(b){typeF=b.dataset.y; hideHero(); render();}};
+$("cuiF").onclick=e=>{const b=e.target.closest("[data-cu]"); if(b){cuiF=b.dataset.cu; hideHero(); render();}};
 
-function todayDishes(){
-  return dishes().filter(d=>allowed(d) && fitsMeal(d,mealF) && (typeF==="all"||d.t===typeF) && (cuiF==="all"||d.c===cuiF));
-}
+function todayDishes(){ return all().filter(d=>allowed(d) && fitsMeal(d,mealF) && (typeF==="all"||d.t===typeF) && (cuiF==="all"||d.c===cuiF)); }
 function rank(list){
-  return list.map(d=>{
-    const ds=daysSince(d.id);
+  return list.map(d=>{ const ds=daysSince(d.id);
     return {d, score: missing(d).length*10 + issues(d).length*15 + (ds!==null&&ds<3?25:0) - (S.favs.includes(d.id)?3:0) + Math.random()};
   }).sort((a,b)=>a.score-b.score).map(x=>x.d);
 }
 function renderToday(){
   filters();
-  const extra=[]; if(S.health.length) extra.push("health: "+S.health.map(k=>HEALTH[k].n).join(", "));
-  const av=S.avoidTags.length+S.avoidIngs.length+S.avoidWords.length+S.hidden.length; if(av) extra.push(av+" foods avoided");
-  document.getElementById("haveNote").textContent = `${S.have.length} items in Kitchen`+(extra.length?" · "+extra.join(" · "):"");
+  const extra=[]; if(S.health.length) extra.push("🩺 "+S.health.map(k=>HEALTH[k].s).join(", "));
+  const av=S.avoidTags.length+S.avoidIngs.length+S.avoidWords.length+S.hidden.length; if(av) extra.push("🚫 "+av+" avoided");
+  $("haveNote").textContent = `🧺 ${S.have.length} items`+(extra.length?" · "+extra.join(" · "):"");
   const list = rank(todayDishes());
   const ready=list.filter(d=>missing(d).length===0), one=list.filter(d=>missing(d).length===1), more=list.filter(d=>missing(d).length>1);
   const block=(t,arr,emptyMsg)=>`<h2>${t} <span class="count">(${arr.length})</span></h2>`+(arr.length?`<div class="grid">${arr.map(d=>card(d)).join("")}</div>`:`<div class="empty">${emptyMsg}</div>`);
-  document.getElementById("todayList").innerHTML =
-    block("✅ You can cook now",ready,"Nothing complete with what is in Kitchen. Look below, or update Kitchen.")+
+  $("todayList").innerHTML =
+    block("✅ You can cook now",ready,"Nothing complete with what is in Kitchen. See below, or update Kitchen.")+
     block("🛒 Need just 1 thing",one,"None.")+
     (more.length?block("More shopping needed",more,""):"");
 }
-function hideHero(){ document.getElementById("hero").classList.remove("on"); }
-document.getElementById("surprise").onclick=()=>{
+function hideHero(){ $("hero").classList.remove("on"); }
+$("surprise").onclick=()=>{
   const list=rank(todayDishes()); const pool=list.filter(d=>missing(d).length===0 && !issues(d).length); const src=(pool.length?pool:list.slice(0,6));
   if(!src.length) return toast("No dishes for this filter");
   const d=src[Math.floor(Math.random()*src.length)], miss=missing(d);
-  const h=document.getElementById("hero");
+  const h=$("hero");
   h.innerHTML=`<div class="meta">Today's idea</div><div class="big">${d.e} ${esc(d.n)}</div>
-    <div class="meta" style="margin-bottom:8px">${TYPES[d.t]} · ${CUI[d.c]} · ${d.min} min · ${miss.length?"buy: "+miss.map(i=>ING_NAME[i]).join(", "):"you have everything"}</div>
-    ${nutBlock(d)}<div style="margin:8px 0">${healthBlock(d)}</div>
+    <div class="meta" style="margin-bottom:10px">${TYPES[d.t]} · ${CUI[d.c]} · ${d.min} min · ${miss.length?"buy: "+miss.map(i=>ING_NAME[i]).join(", "):"you have everything"}</div>
+    ${nutBlock(d)}<div style="margin:10px 0">${healthBlock(d)}</div>
     <button class="btn small" data-cook="${d.id}">✓ Cooking this</button> <button class="btn light small" id="again">🎲 Another</button>`;
-  h.classList.add("on");
-  document.getElementById("again").onclick=()=>document.getElementById("surprise").click();
+  h.classList.remove("on"); void h.offsetWidth; h.classList.add("on");
+  $("again").onclick=()=>$("surprise").click();
+  h.scrollIntoView({behavior:"smooth",block:"center"});
 };
 document.body.addEventListener("click",e=>{
   const f=e.target.closest("[data-fav]");
   if(f){ const id=f.dataset.fav; S.favs = S.favs.includes(id)?S.favs.filter(x=>x!==id):[...S.favs,id]; save(); render(); return; }
   const c=e.target.closest("[data-cook]");
-  if(c){ S.hist.push({id:c.dataset.cook,d:iso(today0())}); S.hist=S.hist.slice(-200); save(); hideHero(); toast("Noted. It will rest for 3 days so you don't repeat it."); render(); return; }
+  if(c){ S.hist.push({id:c.dataset.cook,d:iso(today0())}); S.hist=S.hist.slice(-200); save(); hideHero(); toast("Noted. It rests for 3 days so you don't repeat it."); render(); return; }
   const h=e.target.closest("[data-hide]");
   if(h){ S.hidden.push(h.dataset.hide); save(); hideHero(); toast("Hidden. Undo in Family → Dishes you hid."); render(); }
 });
 
 /* ---------- Kitchen ---------- */
 function renderKitchen(){
-  const h=new Set(S.have);
-  document.getElementById("kgroups").innerHTML = ING_GROUPS.map(([g,items])=>
-    `<div class="box kgroup"><h3>${g}</h3><div class="chips">${items.map(([k,n])=>`<button class="pill ${h.has(k)?"on":""}" data-ing="${k}">${h.has(k)?"✓ ":""}${n}</button>`).join("")}</div></div>`).join("");
+  const h=new Set(S.have), q=kQuery.trim().toLowerCase();
+  const total=Object.keys(ING_NAME).length;
+  $("kCount").textContent=`${S.have.length} of ${total} items at home`;
+  const html = ING_GROUPS.map(([g,items])=>{
+    const vis=items.filter(([k,n])=>!q||n.toLowerCase().includes(q));
+    if(!vis.length) return "";
+    const got=items.filter(([k])=>h.has(k)).length;
+    return `<div class="box"><div class="sub"><span>${g}</span><span>${got}/${items.length}</span></div><div class="wrap">${vis.map(([k,n])=>`<button class="pill ${h.has(k)?"on":""}" data-ing="${k}">${h.has(k)?"✓ ":""}${esc(n)}</button>`).join("")}</div></div>`;
+  }).join("");
+  $("kgroups").innerHTML = html || `<div class="empty">No item "${esc(kQuery)}". Add it below ↓</div>`;
 }
-document.getElementById("kgroups").onclick=e=>{
+$("kSearch").oninput=e=>{ kQuery=e.target.value; renderKitchen(); };
+$("kgroups").onclick=e=>{
   const b=e.target.closest("[data-ing]"); if(!b) return; const k=b.dataset.ing;
   S.have = S.have.includes(k)?S.have.filter(x=>x!==k):[...S.have,k]; save(); renderKitchen();
 };
-document.getElementById("allOn").onclick=()=>{S.have=Object.keys(ING_NAME); save(); renderKitchen();};
-document.getElementById("allOff").onclick=()=>{S.have=[]; save(); renderKitchen();};
+$("allOn").onclick=()=>{S.have=Object.keys(ING_NAME); save(); renderKitchen();};
+$("allOff").onclick=()=>{S.have=[]; save(); renderKitchen();};
+$("myIngForm").onsubmit=e=>{
+  e.preventDefault(); const n=$("myIngIn").value.trim(); if(!n) return;
+  const exist=Object.entries(ING_NAME).find(([k,v])=>v.toLowerCase()===n.toLowerCase());
+  const k = exist ? exist[0] : "my_"+n.toLowerCase().replace(/[^a-z0-9]+/g,"_");
+  if(!exist){ S.myIngs.push({k,n}); buildIngs(); }
+  if(!S.have.includes(k)) S.have.push(k);
+  $("myIngIn").value=""; kQuery=""; $("kSearch").value=""; save(); renderKitchen(); toast(`${n} added to your kitchen`);
+};
 
 /* ---------- Week plan ---------- */
 const LIMIT={chicken:4,mutton:2,fish:3,egg:2,veg:14};
-function planPool(){ return dishes().filter(d=>d.m.includes("LD") && allowed(d)); }
-function pick(pool, used, counts, avoidType){
-  const cands = pool.filter(d=>!used.has(d.id) && counts[d.t]<LIMIT[d.t] && !(avoidType && avoidType!=="veg" && d.t===avoidType));
-  const list = cands.length?cands:pool.filter(d=>!used.has(d.id));
+const NOLIMIT={chicken:7,mutton:7,fish:7,egg:7,veg:7};
+function poolFor(slot){ return all().filter(d=>allowed(d) && (slot==="breakfast"?d.m.includes("B"):d.m.includes("LD"))); }
+function pick(pool, used, counts, limits, avoidType, uses){
+  let list = pool.filter(d=>!used.has(d.id) && counts[d.t]<limits[d.t] && !(avoidType && avoidType!=="veg" && d.t===avoidType));
+  if(!list.length) list = pool.filter(d=>!used.has(d.id));
+  if(!list.length && pool.length){ const min=Math.min(...pool.map(d=>uses[d.id]||0)); list=pool.filter(d=>(uses[d.id]||0)===min); }  // repeat least used
   if(!list.length) return null;
   const w = list.map(d=>{ const m=missing(d).length; const ds=daysSince(d.id);
     return (m===0?4:m===1?2.5:1) * (S.favs.includes(d.id)?2:1) * (ds!==null&&ds<3?0.3:1) * (issues(d).length?0.25:1); });
@@ -499,87 +760,108 @@ function pick(pool, used, counts, avoidType){
   return list[list.length-1];
 }
 function makePlan(){
-  const pool=planPool(); const used=new Set(); const counts={chicken:0,mutton:0,fish:0,egg:0,veg:0};
+  const pB=poolFor("breakfast"), pLD=poolFor("lunch");
+  const used=new Set(), uses={}, counts={chicken:0,mutton:0,fish:0,egg:0,veg:0}, bc={chicken:0,mutton:0,fish:0,egg:0,veg:0};
+  const take=d=>{ if(d){ used.add(d.id); uses[d.id]=(uses[d.id]||0)+1; } return d?d.id:null; };
   const days=[];
   for(let i=0;i<7;i++){
-    const l=pick(pool,used,counts,null); if(l){used.add(l.id); counts[l.t]++;}
-    const dn=pick(pool,used,counts,l&&l.t); if(dn){used.add(dn.id); counts[dn.t]++;}
-    days.push({lunch:l?l.id:null,dinner:dn?dn.id:null});
+    const b=pick(pB,used,bc,NOLIMIT,null,uses); take(b);
+    const l=pick(pLD,used,counts,LIMIT,null,uses); if(l) counts[l.t]++; take(l);
+    const dn=pick(pLD,used,counts,LIMIT,l&&l.t,uses); if(dn) counts[dn.t]++; take(dn);
+    days.push({breakfast:b?b.id:null,lunch:l?l.id:null,dinner:dn?dn.id:null});
   }
   S.plan={start:iso(today0()),days}; save();
-  if(pool.length<14) toast("Few dishes match your settings, so some days are empty");
+}
+function mealRow(id,i,slot,icon){
+  const d=id&&byId(id);
+  if(!d) return `<div class="mrow"><span class="mi">${icon}</span><div class="mtxt"><div class="mn meta">No dish matches your settings</div></div><button class="iconbtn" data-swap="${i}:${slot}" title="Change">↻</button></div>`;
+  const m=missing(d), is=issues(d);
+  const badges=[d.nut?`<span class="b">${d.nut[0]} kcal</span>`:""]
+    .concat(is.map(x=>`<span class="b w">⚠ ${HEALTH[x.k].s}</span>`))
+    .concat(m.length?[`<span class="b n">🛒 ${m.length} to buy</span>`]:[]).join("");
+  const det=[`${TYPES[d.t]} · ${CUI[d.c]} · ${d.min} min`+(d.nut?` · ${d.nut[1]} g protein · ${d.nut[2]} g carbs · ${d.nut[3]} g fat`:"")]
+    .concat(is.map(x=>`⚠ ${HEALTH[x.k].n}: ${x.r}`)).concat(m.length?[`🛒 Buy: ${m.map(x=>ING_NAME[x]).join(", ")}`]:[]).join("<br>");
+  return `<div class="mrow" data-open><span class="mi">${icon}</span><div class="mtxt"><div class="mn">${d.e} ${esc(d.n)}</div><div class="ms">${badges}</div><div class="mdet">${det}</div></div><button class="iconbtn" data-swap="${i}:${slot}" title="Change">↻</button></div>`;
 }
 function renderWeek(){
-  const box=document.getElementById("planBox");
-  if(!S.plan){ box.innerHTML=`<div class="empty">No plan yet. Tap "Make a new week plan".</div>`; return; }
+  if(!S.plan) makePlan();
   const st=new Date(S.plan.start+"T00:00:00");
-  const slot=(id,i,which)=>{ const d=id&&byId(id); if(!d) return `<div class="slot"><span class="meta">— nothing —</span><button class="iconbtn" data-swap="${i}:${which}">↻</button></div>`;
-    const m=missing(d), is=issues(d);
-    return `<div class="slot"><div><div>${d.e} ${esc(d.n)}</div><div class="meta" style="font-size:12.5px">${TYPES[d.t]} · ${CUI[d.c]} · ${d.nut?d.nut[0]+" kcal · "+d.nut[1]+" g protein":d.min+" min"}</div>${is.length?`<div class="warnl">⚠ ${is.map(x=>HEALTH[x.k].n+": "+x.r).join("; ")}</div>`:""}${m.length?`<div class="miss">buy: ${m.map(x=>ING_NAME[x]).join(", ")}</div>`:""}</div><button class="iconbtn" data-swap="${i}:${which}" title="Change">↻</button></div>`; };
-  box.innerHTML=`<table><tr><th>Day</th><th>☀️ Lunch</th><th>🌙 Dinner</th></tr>`+
-    S.plan.days.map((p,i)=>{ const d=new Date(st); d.setDate(st.getDate()+i);
-      const kc=[p.lunch,p.dinner].map(id=>id&&byId(id)).filter(x=>x&&x.nut).reduce((a,x)=>a+x.nut[0],0);
-      return `<tr><td class="day">${d.toLocaleDateString("en-GB",{weekday:"long"})}<small>${fmt(d)}${kc?` · ~${kc} kcal`:""}</small></td><td>${slot(p.lunch,i,"lunch")}</td><td>${slot(p.dinner,i,"dinner")}</td></tr>`; }).join("")+`</table>`;
+  $("planBox").innerHTML=`<div class="days">`+S.plan.days.map((p,i)=>{ const d=new Date(st); d.setDate(st.getDate()+i);
+      const kc=MEALS.map(([s])=>p[s]&&byId(p[s])).filter(x=>x&&x.nut).reduce((a,x)=>a+x.nut[0],0);
+      return `<div class="card day"><div class="dhead"><b>${d.toLocaleDateString("en-GB",{weekday:"long"})}</b><span class="meta">${fmt(d)}</span>${kc?`<span class="kc">~${kc.toLocaleString("en-US")} kcal</span>`:""}</div>`+
+        MEALS.map(([s,ic])=>mealRow(p[s],i,s,ic)).join("")+`</div>`; }).join("")+`</div>`;
 }
-document.getElementById("newPlan").onclick=()=>{ makePlan(); renderWeek(); toast("New week plan ready"); };
-document.getElementById("planBox").onclick=e=>{
-  const b=e.target.closest("[data-swap]"); if(!b) return; const [i,w]=b.dataset.swap.split(":");
-  const used=new Set(S.plan.days.flatMap(p=>[p.lunch,p.dinner]).filter(Boolean));
+$("newPlan").onclick=()=>{ makePlan(); renderWeek(); toast("New week plan ready"); };
+$("planBox").onclick=e=>{
+  const b=e.target.closest("[data-swap]");
+  if(!b){ const r=e.target.closest("[data-open]"); if(r) r.classList.toggle("open"); return; }
+  const [i,slot]=b.dataset.swap.split(":");
+  const ids=S.plan.days.flatMap(p=>MEALS.map(([s])=>p[s])).filter(Boolean);
+  const used=new Set(ids), uses={}; ids.forEach(id=>uses[id]=(uses[id]||0)+1);
   const counts={chicken:0,mutton:0,fish:0,egg:0,veg:0};
-  S.plan.days.forEach((p,j)=>["lunch","dinner"].forEach(k=>{ if(!(j==i&&k===w)){ const d=p[k]&&byId(p[k]); if(d) counts[d.t]++; }}));
-  const oid=S.plan.days[i][w==="lunch"?"dinner":"lunch"]; const other=oid&&byId(oid);
-  const n=pick(planPool(),used,counts,other&&other.t);
-  if(!n) return toast("No other dish left");
-  S.plan.days[i][w]=n.id; save(); renderWeek();
+  if(slot!=="breakfast") S.plan.days.forEach((p,j)=>["lunch","dinner"].forEach(k=>{ if(!(j==i&&k===slot)){ const d=p[k]&&byId(p[k]); if(d) counts[d.t]++; }}));
+  const oid = slot==="breakfast"?null:S.plan.days[i][slot==="lunch"?"dinner":"lunch"]; const other=oid&&byId(oid);
+  const cur=S.plan.days[i][slot];
+  const pool=poolFor(slot).filter(d=>d.id!==cur);
+  const n=pick(pool,used,counts,slot==="breakfast"?NOLIMIT:LIMIT,other&&other.t,uses);
+  if(!n) return toast("No other dish matches your settings");
+  S.plan.days[i][slot]=n.id; save(); renderWeek();
 };
-function printSection(id){ const s=document.getElementById(id); s.classList.add("print"); window.print(); s.classList.remove("print"); }
-document.getElementById("printPlan").onclick=()=>printSection("week");
+function printSection(id){ const s=$(id); s.classList.add("print"); window.print(); s.classList.remove("print"); }
+$("printPlan").onclick=()=>printSection("week");
 
 /* ---------- Shopping ---------- */
 function shopItems(){
   if(!S.plan) return [];
   const need={}; const h=new Set(S.have);
-  S.plan.days.forEach(p=>[p.lunch,p.dinner].forEach(id=>{ const d=id&&byId(id); if(!d) return;
+  S.plan.days.forEach(p=>MEALS.forEach(([s])=>{ const d=p[s]&&byId(p[s]); if(!d) return;
     d.need.forEach(i=>{ if(!h.has(i)){ (need[i]=need[i]||[]).push(d.n); } }); }));
   return Object.entries(need).sort((a,b)=>b[1].length-a[1].length);
 }
 function renderShop(){
-  const box=document.getElementById("shopBox");
-  if(!S.plan){ box.innerHTML=`<div class="empty">Make a week plan first.</div>`; return; }
+  const box=$("shopBox");
+  if(!S.plan){ box.innerHTML=`<div class="empty">Open the Week tab first to make a plan.</div>`; return; }
   const items=shopItems();
-  box.innerHTML = items.length ? `<ul>${items.map(([i,ds])=>`<li><div><b>${ING_NAME[i]}</b><br><small>for ${ds.length} meal${ds.length>1?"s":""}: ${esc(ds.slice(0,3).join(", "))}${ds.length>3?"…":""}</small></div><button class="btn small" data-got="${i}">Got it</button></li>`).join("")}</ul>`
+  box.innerHTML = items.length ? `<ul>${items.map(([i,ds])=>`<li><div><b>${esc(ING_NAME[i]||i)}</b><br><small>for ${ds.length} meal${ds.length>1?"s":""}: ${esc(ds.slice(0,2).join(", "))}${ds.length>2?"…":""}</small></div><button class="btn small" data-got="${i}">Got it</button></li>`).join("")}</ul>`
     : `<div class="empty">🎉 You have everything for this week's plan.</div>`;
 }
-document.getElementById("shopBox").onclick=e=>{
+$("shopBox").onclick=e=>{
   const b=e.target.closest("[data-got]"); if(!b) return;
   if(!S.have.includes(b.dataset.got)) S.have.push(b.dataset.got); save(); renderShop(); toast(ING_NAME[b.dataset.got]+" added to Kitchen");
 };
-document.getElementById("copyShop").onclick=()=>{
+$("copyShop").onclick=()=>{
   const items=shopItems(); if(!items.length) return toast("Nothing to buy");
   const txt="🛒 Shopping list ("+fmt(today0())+")\n"+items.map(([i])=>"• "+ING_NAME[i]).join("\n");
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Copied. Paste it in WhatsApp."),()=>{ prompt("Copy this list:",txt); });
 };
-document.getElementById("printShop").onclick=()=>printSection("shop");
+$("printShop").onclick=()=>printSection("shop");
 
 /* ---------- Family ---------- */
 function toggleIn(arr,k){ const i=arr.indexOf(k); i>=0?arr.splice(i,1):arr.push(k); }
 let fSel=new Set();
-function renderFamily(){
-  document.getElementById("healthF").innerHTML = Object.entries(HEALTH).map(([k,h])=>`<button class="pill ${S.health.includes(k)?"on":""}" data-hl="${k}">${S.health.includes(k)?"✓ ":""}${h.n}</button>`).join("");
-  document.querySelectorAll("[data-hm]").forEach(b=>b.classList.toggle("on",b.dataset.hm===S.healthMode));
-  document.getElementById("healthTips").innerHTML = S.health.length ? `<div class="tips"><b>Cooking tips</b>${S.health.map(k=>`<div>• <b>${HEALTH[k].n}:</b> ${HEALTH[k].tip}</div>`).join("")}</div>` : "";
-  document.getElementById("cuiPref").innerHTML = Object.entries(CUI).map(([k,n])=>`<button class="pill ${S.cuisines.includes(k)?"on":""}" data-cp="${k}">${S.cuisines.includes(k)?"✓ ":""}${n}</button>`).join("");
-  document.getElementById("avoidTags").innerHTML = Object.entries(STYLE).map(([k,n])=>`<button class="pill bad ${S.avoidTags.includes(k)?"on":""}" data-at="${k}">${S.avoidTags.includes(k)?"🚫 ":""}${n}</button>`).join("");
-  document.getElementById("avoidIngs").innerHTML = Object.entries(ING_NAME).map(([k,n])=>`<button class="pill bad ${S.avoidIngs.includes(k)?"on":""}" data-ai="${k}">${S.avoidIngs.includes(k)?"🚫 ":""}${n}</button>`).join("");
-  document.getElementById("avoidWords").innerHTML = S.avoidWords.length ? S.avoidWords.map((w,i)=>`<span class="tag">🚫 ${esc(w)} <button data-aw="${i}" title="Remove">×</button></span>`).join("") : `<span class="meta">None yet.</span>`;
-  document.getElementById("hiddenList").innerHTML = S.hidden.length ? S.hidden.map(id=>{const d=byId(id); return d?`<span class="tag">${esc(d.n)} <button data-unhide="${id}" title="Show again">×</button></span>`:"";}).join("") : `<span class="meta">None. Use "🚫 Don't show" on any dish.</span>`;
-  // own dishes form
-  document.getElementById("fType").innerHTML=Object.entries(TYPES).map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
-  document.getElementById("fCui").innerHTML=Object.entries(CUI).map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
-  document.getElementById("fIngs").innerHTML=Object.entries(ING_NAME).map(([k,n])=>`<button type="button" class="pill ${fSel.has(k)?"on":""}" data-fi="${k}">${n}</button>`).join("");
-  document.getElementById("mineList").innerHTML = S.custom.length ? dishes().filter(d=>d.id[0]==="c").map(d=>card(d,{del:true})).join("") : `<div class="empty">No own dishes yet.</div>`;
+function ingPills(q, sel, attr, cls){
+  q=q.trim().toLowerCase();
+  return Object.entries(ING_NAME).filter(([k,n])=>!q||n.toLowerCase().includes(q)||sel.has(k))
+    .map(([k,n])=>`<button type="button" class="pill ${cls} ${sel.has(k)?"on":""}" data-${attr}="${k}">${sel.has(k)?(cls?"🚫 ":"✓ "):""}${esc(n)}</button>`).join("");
 }
-document.getElementById("family").addEventListener("click",e=>{
+function renderFamily(){
+  $("healthF").innerHTML = Object.entries(HEALTH).map(([k,h])=>`<button class="pill ${S.health.includes(k)?"on":""}" data-hl="${k}">${S.health.includes(k)?"✓ ":""}${h.n}</button>`).join("");
+  document.querySelectorAll("[data-hm]").forEach(b=>b.classList.toggle("on",b.dataset.hm===S.healthMode));
+  $("healthTips").innerHTML = S.health.length ? `<div class="tips"><b>Cooking tips</b>${S.health.map(k=>`<div>• <b>${HEALTH[k].n}:</b> ${HEALTH[k].tip}</div>`).join("")}</div>` : "";
+  $("cuiPref").innerHTML = Object.entries(CUI).map(([k,n])=>`<button class="pill ${S.cuisines.includes(k)?"on":""}" data-cp="${k}">${S.cuisines.includes(k)?"✓ ":""}${n}</button>`).join("");
+  $("avoidTags").innerHTML = Object.entries(STYLE).map(([k,n])=>`<button class="pill bad ${S.avoidTags.includes(k)?"on":""}" data-at="${k}">${S.avoidTags.includes(k)?"🚫 ":""}${n}</button>`).join("");
+  $("avoidIngs").innerHTML = ingPills(aiQuery,new Set(S.avoidIngs),"ai","bad");
+  $("avoidWords").innerHTML = S.avoidWords.length ? S.avoidWords.map((w,i)=>`<span class="tag">🚫 ${esc(w)} <button data-aw="${i}" title="Remove">×</button></span>`).join("") : `<span class="meta">None yet.</span>`;
+  $("hiddenList").innerHTML = S.hidden.length ? S.hidden.map(id=>{const d=byId(id); return d?`<span class="tag">${esc(d.n)} <button data-unhide="${id}" title="Show again">×</button></span>`:"";}).join("") : `<span class="meta">None. Use "🚫 Don't show" on any dish.</span>`;
+  $("fType").innerHTML=Object.entries(TYPES).map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+  $("fCui").innerHTML=Object.entries(CUI).map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+  $("fIngs").innerHTML=ingPills(fQuery,fSel,"fi","");
+  $("mineList").innerHTML = S.custom.length ? all().filter(d=>d.id[0]==="c").map(d=>card(d,{del:true})).join("") : `<div class="empty">No own dishes yet.</div>`;
+  applyTheme();
+}
+$("aiSearch").oninput=e=>{ aiQuery=e.target.value; $("avoidIngs").innerHTML=ingPills(aiQuery,new Set(S.avoidIngs),"ai","bad"); };
+$("fSearch").oninput=e=>{ fQuery=e.target.value; $("fIngs").innerHTML=ingPills(fQuery,fSel,"fi",""); };
+$("family").addEventListener("click",e=>{
   const t=e.target.closest("button"); if(!t) return; const ds=t.dataset;
   if(ds.hl){ toggleIn(S.health,ds.hl); }
   else if(ds.hm){ S.healthMode=ds.hm; }
@@ -588,26 +870,27 @@ document.getElementById("family").addEventListener("click",e=>{
   else if(ds.ai){ toggleIn(S.avoidIngs,ds.ai); }
   else if(ds.aw!=null){ S.avoidWords.splice(+ds.aw,1); }
   else if(ds.unhide){ S.hidden=S.hidden.filter(x=>x!==ds.unhide); }
-  else if(ds.fi){ fSel.has(ds.fi)?fSel.delete(ds.fi):fSel.add(ds.fi); t.classList.toggle("on"); return; }
-  else if(ds.del){ S.custom=S.custom.filter(d=>d.id!==ds.del); }
+  else if(ds.th){ setTheme(ds.th); return; }
+  else if(ds.fi){ fSel.has(ds.fi)?fSel.delete(ds.fi):fSel.add(ds.fi); $("fIngs").innerHTML=ingPills(fQuery,fSel,"fi",""); return; }
+  else if(ds.del){ S.custom=S.custom.filter(d=>d.id!==ds.del); dirty(); }
   else return;
   save(); renderFamily();
 });
-document.getElementById("wordForm").onsubmit=e=>{
-  e.preventDefault(); const v=document.getElementById("wordIn").value.trim(); if(!v) return;
+$("wordForm").onsubmit=e=>{
+  e.preventDefault(); const v=$("wordIn").value.trim(); if(!v) return;
   if(!S.avoidWords.some(w=>w.toLowerCase()===v.toLowerCase())) S.avoidWords.push(v);
-  document.getElementById("wordIn").value=""; save(); renderFamily();
-  const n=dishes().filter(d=>d.n.toLowerCase().includes(v.toLowerCase())).length;
+  $("wordIn").value=""; save(); renderFamily();
+  const n=all().filter(d=>d.n.toLowerCase().includes(v.toLowerCase())).length;
   toast(n?`${n} dish${n>1?"es":""} with "${v}" will not be suggested`:`Saved. No current dish has "${v}" in its name.`);
 };
-document.getElementById("addForm").onsubmit=e=>{
+$("addForm").onsubmit=e=>{
   e.preventDefault(); if(!fSel.size) return toast("Pick at least one ingredient");
-  const num=id=>{ const v=document.getElementById(id).value; return v===""?null:+v; };
+  const num=id=>{ const v=$(id).value; return v===""?null:+v; };
   const k=num("fK"),p=num("fP"),c=num("fC"),f=num("fF");
-  S.custom.push({id:"c"+Date.now(),n:document.getElementById("fName").value.trim(),e:"⭐",m:document.getElementById("fMeal").value,
-    t:document.getElementById("fType").value,c:document.getElementById("fCui").value,tags:[],min:+document.getElementById("fMin").value||30,need:[...fSel],
+  S.custom.push({id:"c"+Date.now(),n:$("fName").value.trim(),e:"⭐",m:$("fMeal").value,
+    t:$("fType").value,c:$("fCui").value,tags:[],min:+$("fMin").value||30,need:[...fSel],
     nut:(k!=null)?[k,p||0,c||0,f||0,null,null,null]:null});
-  save(); fSel=new Set(); e.target.reset(); renderFamily(); toast("Dish added");
+  dirty(); save(); fSel=new Set(); fQuery=""; e.target.reset(); renderFamily(); toast("Dish added");
 };
 
 /* ---------- Render ---------- */
@@ -615,7 +898,7 @@ function render(){
   const on=document.querySelector("main section.on").id;
   ({today:renderToday,kitchen:renderKitchen,week:renderWeek,shop:renderShop,family:renderFamily})[on]();
 }
-render();
+applyTheme(); showInstall(); render(); setTopH();
 </script>
 </body>
 </html>
