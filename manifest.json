@@ -1,7 +1,7 @@
 ﻿{
-  "name": "What to Cook",
-  "short_name": "What to Cook",
-  "description": "Ideas for today, a week plan and a shopping list for your family.",
+  "name": "HomeMate",
+  "short_name": "HomeMate",
+  "description": "Meals, shopping, budget and home spends for your family.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

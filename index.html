@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>What to Cook</title>
+<title>HomeMate</title>
 <meta name="theme-color" content="#1f5e43">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="What to Cook">
+<meta name="apple-mobile-web-app-title" content="HomeMate">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -275,8 +275,8 @@
         <rect x="46" y="93" width="28" height="7" rx="3.5" fill="#fff"/>
       </svg>
     </div>
-    <h1 id="introTitle">What to Cook</h1>
-    <p>Fresh ideas for every meal</p>
+    <h1 id="introTitle">HomeMate</h1>
+    <p>Meals, shopping &amp; spends, sorted</p>
     <div class="load"><i></i></div>
   </div>
   <div class="skip">Tap to skip</div>
@@ -284,7 +284,7 @@
 
 <div class="top" id="top">
   <div class="bar1">
-    <div class="brand"><img src="icon-192.png" alt="">What to Cook</div>
+    <div class="brand"><img src="icon-192.png" alt="">HomeMate</div>
     <div class="sp"></div>
     <button class="round" id="themeBtn" title="Light / dark theme">🌙</button>
   </div>
@@ -1413,10 +1413,10 @@ function renderBackup(){
 $("bkSave").onclick=async()=>{
   S.lastBackup=iso(today0()); save();
   const data=JSON.stringify({app:"what-to-cook",v:1,saved:new Date().toISOString(),data:S});
-  const name=`what-to-cook-backup-${fmt(today0())}.json`;
+  const name=`homemate-backup-${fmt(today0())}.json`;
   const file=new File([data],name,{type:"application/json"});
   try{
-    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:"What to Cook backup"}); toast("Backup ready. Keep it in Drive, WhatsApp or email."); renderBackup(); return; }
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:"HomeMate backup"}); toast("Backup ready. Keep it in Drive, WhatsApp or email."); renderBackup(); return; }
   }catch(e){ if(e.name==="AbortError"){ toast("Backup not shared"); return; } }
   const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   toast("Backup saved to Downloads"); renderBackup();
@@ -1425,7 +1425,7 @@ $("bkFile").onchange=async e=>{
   const f=e.target.files[0]; e.target.value=""; if(!f) return;
   try{
     const j=JSON.parse(await f.text());
-    if(j.app!=="what-to-cook"||!j.data) throw new Error("This is not a What to Cook backup file.");
+    if(j.app!=="what-to-cook"||!j.data) throw new Error("This is not a HomeMate backup file.");
     const when=j.saved?fmt(new Date(j.saved)):"unknown date";
     if(!confirm(`Restore the backup from ${when}?\n\nIt replaces what is on this phone now.`)) return;
     localStorage.setItem(KEY, JSON.stringify(j.data)); sessionStorage.setItem("wtc-intro","1");
