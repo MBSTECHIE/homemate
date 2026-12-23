@@ -194,6 +194,11 @@
   .tcol i{display:block;width:70%;background:var(--main);opacity:.35;border-radius:6px 6px 2px 2px} .tcol.on i{opacity:1}
   .tcol .tv{font-size:10.5px;color:var(--soft);white-space:nowrap} .tcol .tl{font-size:12px;color:var(--soft)} .tcol.on .tl{color:var(--main);font-weight:700}
   @media (max-width:640px){ .catrow{grid-template-columns:1fr auto} .catbars{grid-column:1/-1;order:3} }
+  .nrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)} .nrow:first-of-type{border-top:0}
+  .nrow .ni{font-size:22px;width:28px;text-align:center} .nrow .ib{width:40px;height:40px;font-size:18px;flex:none}
+  .nrow .ib.on{background:var(--main);color:#fff}
+  a.ib{text-decoration:none;color:inherit}
+  .osm{font-size:11px;color:var(--soft);margin-top:8px}
   .loc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .loc b{font-size:16px} .loc .tag{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--main-soft);color:var(--main);font-weight:600}
   .loc .tag.guess{background:var(--warn-soft);color:var(--ink)}
@@ -417,6 +422,7 @@
     <p class="note" id="shopNote"></p>
     <div class="shop" id="shopBox"></div>
     <details class="box" id="priceBox" style="margin-top:14px"><summary style="cursor:pointer"><b>✏️ Edit prices</b> <span class="meta">to match your local shop</span></summary><div id="priceList"></div></details>
+    <div class="box" id="nearBox"><h3>🛒 Supermarkets near you</h3><div id="nearOut"></div></div>
     <div class="box"><h3>🏪 Shops</h3><p class="note">Tap ★ for your favourite shops. The list shows where each item is cheapest.</p><div id="shopsBox"></div></div>
     <div class="box"><h3>🧾 Bills &amp; offers</h3><div id="billsBox"></div></div>
   </section>
@@ -712,7 +718,7 @@ function styleW(d,slot){
 /* ---------- State ---------- */
 const KEY = "what-to-cook-v1";
 const S = Object.assign({have:["onion","tomato","rice","atta","dal","eggs","potato","milk","curd"], favs:[], hist:[], plan:null, custom:[],
-  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[], myIngs:[], theme:null, installHidden:false, mealStyle:"riceLunch", planSpan:7, city:"", people:4, priceEdit:{}, bills:[], offers:[], shops:[], haveDate:{}, spends:[], lastBackup:"", citySrc:""},
+  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[], myIngs:[], theme:null, installHidden:false, mealStyle:"riceLunch", planSpan:7, city:"", people:4, priceEdit:{}, bills:[], offers:[], shops:[], haveDate:{}, spends:[], lastBackup:"", citySrc:"", nearby:null},
   JSON.parse(localStorage.getItem(KEY)||"{}"));
 if(S.plan && S.plan.days && S.plan.days[0] && !("breakfast" in S.plan.days[0])) S.plan=null;   // old 2-meal plan
 if(!S.styleV){ S.plan=null; S.styleV=1; }   // re-plan once with the rice/roti rule
@@ -1409,7 +1415,64 @@ function reminders(){
     const days=Math.round((new Date(o.until+"T00:00:00")-t)/864e5); out.push({o,hits,days}); });
   return out.sort((a,b)=>a.days-b.days);
 }
+/* ---------- Supermarkets near her (free OpenStreetMap data, only when she taps) ---------- */
+const NEAR_ICON={supermarket:"🛒",convenience:"🏪",greengrocer:"🥬",butcher:"🥩",grocery:"🧺",wholesale:"📦",bakery:"🥖",seafood:"🐟"};
+const NEAR_NAME={supermarket:"Supermarket",convenience:"Mini market",greengrocer:"Vegetables & fruit",butcher:"Meat shop",grocery:"Grocery",wholesale:"Wholesale",bakery:"Bakery",seafood:"Fish shop"};
+let nearOpen=false, nearBusy=false;
+async function overpass(lat,lon,r){
+  const q=`[out:json][timeout:20];nwr["shop"~"^(supermarket|convenience|greengrocer|butcher|grocery|wholesale|seafood)$"](around:${r},${lat},${lon});out center tags 80;`;
+  for(const url of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
+    try{ const res=await fetch(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}}); if(res.ok) return (await res.json()).elements||[]; }catch(e){}
+  }
+  throw new Error("offline");
+}
+function findNearby(){
+  if(nearBusy) return;
+  if(!navigator.geolocation) return toast("This phone cannot share its location.");
+  nearBusy=true; renderNear();
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    // rounded to about 100 m before it leaves the phone
+    const lat=+pos.coords.latitude.toFixed(3), lon=+pos.coords.longitude.toFixed(3);
+    try{
+      let els=await overpass(lat,lon,3000); if(els.filter(e=>e.tags&&e.tags.name).length<5) els=await overpass(lat,lon,8000);
+      const seen=new Set();
+      const list=els.map(e=>{ const t=e.tags||{}, la=e.lat??(e.center&&e.center.lat), lo=e.lon??(e.center&&e.center.lon);
+          const n=t["name:en"]||t.name||t.brand; if(!n||la==null) return null;
+          return {n, t:t.shop, km:+km([lat,lon],[la,lo]).toFixed(1), la:+la.toFixed(5), lo:+lo.toFixed(5), h:t.opening_hours||""}; })
+        .filter(Boolean).sort((a,b)=>(a.km+(a.t==="convenience"?1.2:0))-(b.km+(b.t==="convenience"?1.2:0))).filter(x=>{ const k=x.n.toLowerCase()+Math.round(x.km*5); if(seen.has(k)) return false; seen.add(k); return true; }).slice(0,25);
+      S.nearby={when:iso(today0()), list}; save();
+      if(!S.city){ let best=null,b=1e9; for(const [k,ll] of Object.entries(CITY_LL)){ const d=km([lat,lon],ll); if(d<b){b=d;best=k;} } S.city=best; S.citySrc="gps"; S.cityKm=Math.round(b); save(); }
+      toast(list.length?`Found ${list.length} shops near you`:"No shops found nearby on the map");
+    }catch(e){ toast("Needs internet to find nearby shops. Try again."); }
+    nearBusy=false; renderShop();
+  }, err=>{ nearBusy=false; renderNear(); toast(err.code===1?"Location not allowed. Allow it in the phone settings to find nearby shops.":"Could not get the location. Try again near a window."); },
+  {enableHighAccuracy:false, timeout:15000, maximumAge:600000});
+}
+function isFavShop(n){ return S.shops.some(s=>s.fav&&s.n.toLowerCase()===n.toLowerCase()); }
+function renderNear(){
+  const nb=S.nearby;
+  if(nearBusy){ $("nearOut").innerHTML=`<div class="meta">📍 Looking around you…</div>`; return; }
+  if(!nb||!nb.list){ $("nearOut").innerHTML=`<p class="note">Supermarkets, vegetable and meat shops close to home, with directions.</p><button class="btn" data-near>📍 Find shops near me</button>`; return; }
+  const L=nb.list, show=nearOpen?L:L.slice(0,5);
+  $("nearOut").innerHTML = (L.length? show.map((x,i)=>`<div class="nrow"><span class="ni">${NEAR_ICON[x.t]||"🛒"}</span>
+      <div style="flex:1;min-width:0"><b>${esc(x.n)}</b><div class="meta">${x.km<1?Math.round(x.km*1000)+" m":x.km+" km"} · ${NEAR_NAME[x.t]||"Shop"}${x.h?` · ${esc(x.h.length>28?x.h.slice(0,28)+"…":x.h)}`:""}</div></div>
+      <a class="ib" href="https://www.google.com/maps/dir/?api=1&destination=${x.la},${x.lo}" target="_blank" rel="noopener" title="Directions" aria-label="Directions to ${esc(x.n)}">🧭</a>
+      <button class="ib ${isFavShop(x.n)?"on":""}" data-nearfav="${L.indexOf(x)}" title="Favourite shop" aria-label="Favourite">★</button></div>`).join("")
+      + (L.length>5?`<button class="pill more" data-nearmore style="margin-top:6px">${nearOpen?"− Show less":`+ Show more (${L.length-5})`}</button>`:"")
+    : `<div class="meta">No shops found on the map near you.</div>`)
+    + `<div class="row" style="justify-content:space-between;margin-top:8px"><span class="osm">Updated ${fmt(new Date(nb.when+"T00:00:00"))} · Map data © OpenStreetMap</span><button class="ib" data-near title="Search again" aria-label="Search again">↻</button></div>`;
+}
+document.body.addEventListener("click",e=>{
+  if(e.target.closest("[data-near]")) return findNearby();
+  if(e.target.closest("[data-nearmore]")){ nearOpen=!nearOpen; return renderNear(); }
+  const f=e.target.closest("[data-nearfav]"); if(!f) return;
+  const x=S.nearby.list[+f.dataset.nearfav], s=S.shops.find(s=>s.n.toLowerCase()===x.n.toLowerCase());
+  if(s) s.fav=!s.fav; else S.shops.push({n:x.n,fav:true});
+  save(); toast(isFavShop(x.n)?`★ ${x.n} saved as favourite`:"Removed from favourites"); renderShop();
+});
+
 function renderScanParts(){
+  renderNear();
   const c=city(), rs=reminders();
   $("remindBox").innerHTML = rs.length ? `<div class="box remind"><h3>🔔 Buy on offer</h3>`+rs.map(r=>`<div class="rline"><b>${esc(r.o.shop)}</b> <span class="b ${r.days<=2?"w":""}">${r.days===0?"ends today":r.days===1?"ends tomorrow":"ends in "+r.days+" days"}</span><div class="meta">${r.hits.map(it=>`${esc(ING_NAME[it.k]||it.k)} ${money(it.up,2)}/${it.unit}`).join(" · ")}</div></div>`).join("")+`</div>` : "";
   const shopNames=[...new Set(S.shops.map(s=>s.n))];
