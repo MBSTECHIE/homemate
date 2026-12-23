@@ -65,6 +65,7 @@
   .pill.on{background:var(--main);border-color:var(--main);color:var(--on-main)}
   .pill.bad.on{background:var(--warn);border-color:var(--warn);color:var(--card)}
   .wrap{display:flex;flex-wrap:wrap;gap:7px}
+  .pill.more{border-style:dashed;color:var(--main);font-weight:600;background:transparent}
   .btn{background:var(--main);color:var(--on-main);border:0;border-radius:12px;padding:10px 16px;font-size:14px;cursor:pointer;font-weight:650;white-space:nowrap;transition:transform .15s}
   .btn:active{transform:scale(.96)}
   .btn.light{background:var(--main-soft);color:var(--main)}
@@ -456,7 +457,7 @@
           <input id="fF" type="number" placeholder="Fat g" style="width:80px">
         </div>
         <input id="fSearch" type="search" placeholder="Search main ingredients…">
-        <div class="wrap" id="fIngs" style="max-height:220px;overflow:auto"></div>
+        <div class="wrap" id="fIngs"></div>
         <div><button class="btn" type="submit">Add dish</button></div>
       </form>
       <div class="grid" id="mineList" style="margin-top:14px"></div>
@@ -1499,7 +1500,32 @@ function render(){
   const on=document.querySelector("main section.on").id;
   ({today:renderToday,kitchen:renderKitchen,week:renderWeek,shop:renderShop,spends:renderSpends,family:renderFamily})[on]();
 }
-applyTheme(); showInstall(); render(); setTopH();
+/* ---------- long lists: 3 lines + Show more ---------- */
+const OPEN=new Set(); let clampQ=false;
+function clampKey(w){ const sec=w.closest("section"); return (sec?sec.id:"")+":"+(w.id||[...sec.querySelectorAll(".wrap")].indexOf(w)); }
+function clampWrap(w){
+  w.querySelectorAll(":scope>.more").forEach(x=>x.remove());
+  const kids=[...w.children]; kids.forEach(k=>k.hidden=false);
+  if(kids.length<6||!w.offsetParent) return;
+  const tops=[...new Set(kids.map(k=>k.offsetTop))].sort((a,b)=>a-b);
+  if(tops.length<=3) return;
+  const key=clampKey(w), b=document.createElement("button");
+  b.type="button"; b.className="pill more"; b.dataset.more=key;
+  if(OPEN.has(key)){ b.textContent="− Show less"; w.appendChild(b); return; }
+  const last=tops[2];
+  kids.forEach(k=>{ if(k.offsetTop>last) k.hidden=true; });
+  w.appendChild(b);
+  const label=()=>{ const h=kids.filter(k=>k.hidden), t=h.filter(k=>k.classList.contains("on")).length; b.textContent=`+ Show more (${h.length}${t?` · ${t} ticked`:""})`; };
+  label();
+  let vis=kids.filter(k=>!k.hidden);
+  while(b.offsetTop>last && vis.length){ vis.pop().hidden=true; label(); }
+}
+function clampAll(){ clampQ=false; mo.disconnect(); document.querySelectorAll("main section.on .wrap").forEach(clampWrap); mo.observe(document.querySelector("main"),{childList:true,subtree:true}); }
+const mo=new MutationObserver(()=>{ if(!clampQ){ clampQ=true; setTimeout(clampAll,0); } });
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-more]"); if(!b) return; e.stopPropagation(); const k=b.dataset.more; OPEN.has(k)?OPEN.delete(k):OPEN.add(k); clampAll(); },true);
+addEventListener("resize",()=>{ clampQ=true; setTimeout(clampAll,0); });
+
+applyTheme(); showInstall(); render(); setTopH(); clampAll();
 </script>
 </body>
 </html>
