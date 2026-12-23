@@ -194,6 +194,10 @@
   .tcol i{display:block;width:70%;background:var(--main);opacity:.35;border-radius:6px 6px 2px 2px} .tcol.on i{opacity:1}
   .tcol .tv{font-size:10.5px;color:var(--soft);white-space:nowrap} .tcol .tl{font-size:12px;color:var(--soft)} .tcol.on .tl{color:var(--main);font-weight:700}
   @media (max-width:640px){ .catrow{grid-template-columns:1fr auto} .catbars{grid-column:1/-1;order:3} }
+  .loc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .loc b{font-size:16px} .loc .tag{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--main-soft);color:var(--main);font-weight:600}
+  .loc .tag.guess{background:var(--warn-soft);color:var(--ink)}
+  .locman{margin-top:12px;font-size:13px;color:var(--soft)} .locman summary{cursor:pointer} .locman select{margin-top:8px;width:100%}
   .bk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px} .bk .btn{text-align:center;cursor:pointer}
   .bkwarn{display:flex;gap:10px;align-items:center;background:var(--warn-soft);color:var(--ink);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:13.5px;cursor:pointer}
   /* shop */
@@ -401,7 +405,7 @@
     <div class="box">
       <h3>💰 Grocery budget</h3>
       <div class="row" style="margin:10px 0 4px">
-        <select id="citySel" style="flex:1;min-width:180px"></select>
+        <div id="locLine" style="flex:1;min-width:180px"></div>
         <label class="meta" style="display:flex;align-items:center;gap:6px">👪 People <input id="people" type="number" min="1" max="20" style="width:70px"></label>
       </div>
       <div id="budgetOut"></div>
@@ -510,6 +514,12 @@
       <div class="seg" id="themeSeg" style="max-width:300px;box-shadow:none;margin:8px 0 0">
         <button data-th="light">☀️ Light</button><button data-th="dark">🌙 Dark</button>
       </div>
+    </div>
+
+    <div class="box" id="locBox">
+      <h3>📍 Home location</h3>
+      <div id="locFam"></div>
+      <details class="locman"><summary>Moved? Pick the city by hand</summary><select id="citySel"></select></details>
     </div>
 
     <div class="box" id="backupBox">
@@ -702,7 +712,7 @@ function styleW(d,slot){
 /* ---------- State ---------- */
 const KEY = "what-to-cook-v1";
 const S = Object.assign({have:["onion","tomato","rice","atta","dal","eggs","potato","milk","curd"], favs:[], hist:[], plan:null, custom:[],
-  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[], myIngs:[], theme:null, installHidden:false, mealStyle:"riceLunch", planSpan:7, city:"", people:4, priceEdit:{}, bills:[], offers:[], shops:[], haveDate:{}, spends:[], lastBackup:""},
+  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[], myIngs:[], theme:null, installHidden:false, mealStyle:"riceLunch", planSpan:7, city:"", people:4, priceEdit:{}, bills:[], offers:[], shops:[], haveDate:{}, spends:[], lastBackup:"", citySrc:""},
   JSON.parse(localStorage.getItem(KEY)||"{}"));
 if(S.plan && S.plan.days && S.plan.days[0] && !("breakfast" in S.plan.days[0])) S.plan=null;   // old 2-meal plan
 if(!S.styleV){ S.plan=null; S.styleV=1; }   // re-plan once with the rice/roti rule
@@ -945,7 +955,41 @@ const CITIES = {
   riyadh:["Riyadh","GULF","SAR","SAR ",1.31], jeddah:["Jeddah","GULF","SAR","SAR ",1.28], doha:["Doha","GULF","QAR","QAR ",1.4],
   muscat:["Muscat","GULF","OMR","OMR ",.1347], kuwait:["Kuwait City","GULF","KWD","KWD ",.1134], manama:["Manama","GULF","BHD","BHD ",.1385],
 };
+const CITY_LL = { mumbai:[19.08,72.88], delhi:[28.61,77.21], bengaluru:[12.97,77.59], chennai:[13.08,80.27], hyderabad:[17.39,78.49],
+  kolkata:[22.57,88.36], kochi:[9.93,76.27], pune:[18.52,73.86], ahmedabad:[23.02,72.57], lucknow:[26.85,80.95],
+  dubai:[25.20,55.27], abudhabi:[24.45,54.38], sharjah:[25.35,55.42], riyadh:[24.71,46.68], jeddah:[21.49,39.19],
+  doha:[25.29,51.53], muscat:[23.59,58.41], kuwait:[29.38,47.99], manama:[26.23,50.59] };
+const TZ_CITY = { "Asia/Dubai":"dubai", "Asia/Riyadh":"riyadh", "Asia/Qatar":"doha", "Asia/Muscat":"muscat", "Asia/Kuwait":"kuwait", "Asia/Bahrain":"manama", "Asia/Kolkata":"delhi", "Asia/Calcutta":"delhi" };
 function city(){ return CITIES[S.city]||null; }
+function km(a,b){ const R=6371, r=x=>x*Math.PI/180, dl=r(b[0]-a[0]), dg=r(b[1]-a[1]);
+  const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dg/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function guessCityFromPhone(){
+  if(S.city) return;
+  let tz=""; try{ tz=Intl.DateTimeFormat().resolvedOptions().timeZone||""; }catch(e){}
+  if(TZ_CITY[tz]){ S.city=TZ_CITY[tz]; S.citySrc="tz"; save(); }
+}
+function findMyCity(){
+  if(!navigator.geolocation) return toast("This phone cannot share its location. Pick the city by hand in Family.");
+  toast("Finding your location…");
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const me=[pos.coords.latitude,pos.coords.longitude];
+    let best=null, bestKm=1e9; for(const [k,ll] of Object.entries(CITY_LL)){ const d=km(me,ll); if(d<bestKm){ bestKm=d; best=k; } }
+    S.city=best; S.citySrc="gps"; S.cityKm=Math.round(bestKm); save();   // only the city is kept, never the exact position
+    toast(bestKm>150?`Nearest city with prices: ${CITIES[best][0]} (${Math.round(bestKm)} km)`:`📍 ${CITIES[best][0]}`);
+    render();
+  }, err=>{
+    toast(err.code===1?"Location not allowed. You can allow it in the phone settings, or pick the city in Family.":"Could not get the location. Try again outside or near a window.");
+  }, {enableHighAccuracy:false, timeout:15000, maximumAge:600000});
+}
+function locHTML(full){
+  const c=city();
+  if(!c) return `<div class="loc"><button class="btn small" data-findcity>📍 Use my location</button>${full?"":`<span class="meta">for prices in your city</span>`}</div>`;
+  const tag = S.citySrc==="gps" ? `<span class="tag">✓ your location${S.cityKm>150?` · nearest, ${S.cityKm} km`:""}</span>`
+            : S.citySrc==="tz" ? `<span class="tag guess">guessed from phone</span>` : `<span class="tag">set by you</span>`;
+  const btn = S.citySrc==="gps" ? (full?`<button class="btn ghost small" data-findcity>↻ Update</button>`:"") : `<button class="btn small" data-findcity>📍 Use my location</button>`;
+  return `<div class="loc"><b>📍 ${c[0]}</b>${tag}${btn}</div>`;
+}
+document.body.addEventListener("click",e=>{ if(e.target.closest("[data-findcity]")) findMyCity(); });
 function dec(){ const c=city(); return c && ["OMR","KWD","BHD"].includes(c[2]) ? 2 : 0; }
 function money(v,forceDec){ const c=city(); if(!c) return ""; const d=forceDec!=null?forceDec:dec(); return c[3]+v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
 function unitPrice(k){
@@ -1066,13 +1110,17 @@ function shopItems(){
     const e=need[i]=need[i]||{meals:[],qty:0}; e.meals.push(d.n); e.qty+=((PRICE[i]||[0,0])[1])*ppl; }));
   return Object.entries(need).sort((a,b)=>b[1].meals.length-a[1].meals.length);
 }
-function renderBudget(){
-  const c=city();
-  $("citySel").innerHTML=`<option value="">📍 Choose your city…</option>`+
+function fillCitySel(){
+  $("citySel").innerHTML=`<option value="">Choose city…</option>`+
     `<optgroup label="India">`+Object.entries(CITIES).filter(([k,v])=>v[1]==="IN").map(([k,v])=>`<option value="${k}" ${S.city===k?"selected":""}>${v[0]}</option>`).join("")+`</optgroup>`+
     `<optgroup label="Gulf">`+Object.entries(CITIES).filter(([k,v])=>v[1]==="GULF").map(([k,v])=>`<option value="${k}" ${S.city===k?"selected":""}>${v[0]}</option>`).join("")+`</optgroup>`;
+}
+function renderBudget(){
+  const c=city();
+  $("locLine").innerHTML=locHTML(false);
+  fillCitySel();
   $("people").value=S.people||4;
-  if(!c){ $("budgetOut").innerHTML=`<div class="empty">Choose your city to see the estimated grocery budget.</div>`; $("priceList").innerHTML=""; return; }
+  if(!c){ $("budgetOut").innerHTML=`<div class="empty">Tap 📍 Use my location to see the grocery budget for your city.</div>`; $("priceList").innerHTML=""; return; }
   const span=S.plan.days.length, ppl=S.people||4;
   const bySlot={breakfast:0,lunch:0,dinner:0}, byIng={};
   S.plan.days.forEach(p=>MEALS.forEach(([s])=>{ const d=p[s]&&byId(p[s]); if(!d) return; bySlot[s]+=dishCost(d);
@@ -1103,8 +1151,8 @@ function renderBudget(){
     `<button class="btn ghost small" id="priceReset" style="margin-top:10px">Reset to estimates</button>`;
 }
 function renderShop(){
-  if(S.plan) setTimeout(renderScanParts,0);
-  if(!S.plan){ $("shopBox").innerHTML=`<div class="empty">Open the Week tab first to make a plan.</div>`; return; }
+  if(!S.plan) makePlan(S.planSpan||7);   // no plan yet: make one so Shopping and the budget always work
+  setTimeout(renderScanParts,0);
   renderBudget();
   $("shopNote").textContent=`What your ${S.plan.days.length===30?"month":"week"} plan needs that is not in your kitchen${city()?`, with amounts for ${S.people} people`:""}. Tap "Got it" after buying.`;
   const items=shopItems();
@@ -1112,7 +1160,7 @@ function renderShop(){
       return `<li><div><b>${esc(ING_NAME[i]||i)}</b>${PRICE[i]?` <span class="meta">· ${fmtQty(i,e.qty)}${city()&&u!=null?` · ≈ ${money(e.qty*u)}`:""}</span>`:""}<br><small>for ${e.meals.length} meal${e.meals.length>1?"s":""}: ${esc(e.meals.slice(0,2).join(", "))}${e.meals.length>2?"…":""}</small>${bestLine(i)}</div><button class="btn small" data-got="${i}">Got it</button></li>`; }).join("")}</ul>`
     : `<div class="empty">🎉 You have everything for this plan.</div>`;
 }
-$("citySel").onchange=e=>{ S.city=e.target.value; save(); renderShop(); };
+$("citySel").onchange=e=>{ S.city=e.target.value; S.citySrc=e.target.value?"manual":""; save(); e.target.closest("details").open=false; render(); toast(e.target.value?`📍 ${CITIES[S.city][0]}`:"City cleared"); };
 $("people").onchange=e=>{ S.people=Math.max(1,Math.min(20,+e.target.value||4)); save(); renderShop(); };
 $("priceList").addEventListener("change",e=>{ const k=e.target.dataset.price; if(!k) return; const c=city(); const v=parseFloat(e.target.value);
   S.priceEdit[c[2]]=S.priceEdit[c[2]]||{}; if(isNaN(v)) delete S.priceEdit[c[2]][k]; else S.priceEdit[c[2]][k]=v; save(); renderShop(); $("priceBox").open=true; toast("Price saved"); });
@@ -1239,7 +1287,7 @@ function reviewSheet(kind, data){
   const shops=[...new Set(S.shops.map(s=>s.n))];
   openSheet(`<h3>${kind==="bill"?"🧾 Check the bill":"🏷️ Check the offers"}</h3>
     <p class="note">${data.items.length?`Found ${data.items.length} line${data.items.length>1?"s":""}. Fix anything that is wrong, untick lines you don't want, then save.`:"No items found in the photo. Type them below."}</p>
-    ${c?"":`<div class="health bad" style="margin-bottom:10px">Choose your city in 💰 Grocery budget first, so prices are saved in the right currency.</div>`}
+    ${c?"":`<div class="health bad" style="margin-bottom:10px">Tap 📍 Use my location in 💰 Grocery budget first, so prices are saved in the right currency.</div>`}
     <div class="rvhead">
       <label>🏪 Shop<input id="rvShop" list="shopList" value="${esc(data.shop||"")}" placeholder="e.g. Lulu, Big Bazaar"><datalist id="shopList">${shops.map(s=>`<option value="${esc(s)}">`).join("")}</datalist></label>
       <label>${kind==="bill"?"📅 Bill date":"📅 Offer valid until"}<input id="rvDate" type="date" value="${kind==="bill"?data.date:iso(new Date(today0().getTime()+7*864e5))}"></label>
@@ -1268,7 +1316,7 @@ function sheetInput(e){
   it.sure=true; if(e.type==="change") drawRows();
 }
 function saveReview(){
-  const c=city(); if(!c) return toast("Choose your city in Grocery budget first");
+  const c=city(); if(!c) return toast("Tap 📍 Use my location first");
   const shop=$("rvShop").value.trim()||"My shop", date=$("rvDate").value||iso(today0());
   const items=RV.items.filter(it=>!it.off && it.k && it.qty>0 && it.total>0).map(it=>({k:it.k,qty:it.qty,unit:it.unit,total:it.total,up:Math.round(it.total/it.qty*1000)/1000,text:it.text}));
   const allLines=RV.items.filter(it=>!it.off && it.total>0);
@@ -1404,7 +1452,7 @@ function renderSpends(){
   $("spCat").innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v[0]} ${v[1]}</option>`).join("");
   if(!$("spDate").value) $("spDate").value=iso(today0());
   renderBackup();
-  if(!c){ $("spOut").innerHTML=`<div class="empty">Choose your city in Shopping → 💰 Grocery budget first, so amounts use the right currency.</div>`; return; }
+  if(!c){ $("spOut").innerHTML=`<div class="empty">Tap 📍 Use my location first, so amounts use the right currency.</div><div style="text-align:center;margin-top:10px"><button class="btn" data-findcity>📍 Use my location</button></div>`; return; }
   $("spCur").textContent=c[2];
   const now=spendsIn(spMonth), prev=spendsIn(shiftMonth(spMonth,-1));
   const tot=now.reduce((a,x)=>a+x.amount,0), ptot=prev.reduce((a,x)=>a+x.amount,0);
@@ -1431,7 +1479,7 @@ function renderSpends(){
     ${now.length?now.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="shoprow"><span style="font-size:20px">${CATS[x.cat][0]}</span><div style="flex:1"><b>${money(x.amount)}</b> <span class="meta">${fmt(new Date(x.date+"T00:00:00"))}</span><div class="meta">${CATS[x.cat][1]}${x.shop?" · "+esc(x.shop):""}${x.note?" · "+esc(x.note):""}${x.billId?" · 🧾 from bill":""}</div></div><button class="btn ghost small" data-spdel="${x.id}">Delete</button></div>`).join(""):`<div class="meta">No entries.</div>`}`;
 }
 $("spForm").onsubmit=e=>{
-  e.preventDefault(); const c=city(); if(!c) return toast("Choose your city in Grocery budget first");
+  e.preventDefault(); const c=city(); if(!c) return toast("Tap 📍 Use my location first");
   const amount=parseFloat($("spAmt").value); if(!(amount>0)) return toast("Enter the amount");
   const date=$("spDate").value||iso(today0());
   S.spends.push({id:"sp"+Date.now(),date,cat:$("spCat").value,amount,cur:c[2],note:$("spNote").value.trim(),shop:""});
@@ -1487,6 +1535,7 @@ function ingPills(q, sel, attr, cls){
     .map(([k,n])=>`<button type="button" class="pill ${cls} ${sel.has(k)?"on":""}" data-${attr}="${k}">${sel.has(k)?(cls?"🚫 ":"✓ "):""}${esc(n)}</button>`).join("");
 }
 function renderFamily(){
+  $("locFam").innerHTML=locHTML(true); fillCitySel();
   renderBackup();
   $("healthF").innerHTML = Object.entries(HEALTH).map(([k,h])=>`<button class="pill ${S.health.includes(k)?"on":""}" data-hl="${k}">${S.health.includes(k)?"✓ ":""}${h.n}</button>`).join("");
   document.querySelectorAll("[data-hm]").forEach(b=>b.classList.toggle("on",b.dataset.hm===S.healthMode));
@@ -1568,7 +1617,7 @@ const mo=new MutationObserver(()=>{ if(!clampQ){ clampQ=true; setTimeout(clampAl
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-more]"); if(!b) return; e.stopPropagation(); const k=b.dataset.more; OPEN.has(k)?OPEN.delete(k):OPEN.add(k); clampAll(); },true);
 addEventListener("resize",()=>{ clampQ=true; setTimeout(clampAll,0); });
 
-applyTheme(); showInstall(); render(); setTopH(); clampAll();
+guessCityFromPhone(); applyTheme(); showInstall(); render(); setTopH(); clampAll();
 </script>
 </body>
 </html>
