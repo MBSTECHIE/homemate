@@ -366,6 +366,12 @@
     </div>
 
     <div class="box">
+      <h3>🍽️ Rice or roti?</h3>
+      <p class="note">How your family usually eats. The week plan and Today's ideas follow this.</p>
+      <div class="wrap" id="styleF"></div>
+    </div>
+
+    <div class="box">
       <h3>🎨 Theme</h3>
       <div class="seg" id="themeSeg" style="max-width:300px;box-shadow:none;margin:8px 0 0">
         <button data-th="light">☀️ Light</button><button data-th="dark">🌙 Dark</button>
@@ -537,13 +543,25 @@ const HEALTH = {
           test:d=> d.tags.includes("spicy") ? "spicy" : d.tags.includes("fried") ? "deep-fried" : null},
 };
 const MEALS = [["breakfast","🌅","Breakfast"],["lunch","☀️","Lunch"],["dinner","🌙","Dinner"]];
+/* rice or roti: which meal gets which */
+const STYLES = {riceLunch:["🍚 Rice at lunch, 🫓 roti at dinner","rice","roti"], rotiLunch:["🫓 Roti at lunch, 🍚 rice at dinner","roti","rice"],
+  riceBoth:["🍚 Rice for both","rice","rice"], rotiBoth:["🫓 Roti for both","roti","roti"], any:["No preference","",""]};
+const RICE_ING=["rice","brownrice"], ROTI_ING=["atta","parotta","khubz","bread","millet"];
+function base(d){ if(d.need.some(i=>RICE_ING.includes(i))) return "rice"; if(d.need.some(i=>ROTI_ING.includes(i))) return "roti"; return "other"; }
+function styleW(d,slot){
+  if(slot!=="lunch" && slot!=="dinner") return 1;
+  const st=STYLES[S.mealStyle]||STYLES.riceLunch; const want = slot==="lunch"?st[1]:st[2];
+  if(!want) return 1; const b=base(d);
+  return b===want ? 4 : (b==="other" ? 1 : 0.08);
+}
 
 /* ---------- State ---------- */
 const KEY = "what-to-cook-v1";
 const S = Object.assign({have:["onion","tomato","rice","atta","dal","eggs","potato","milk","curd"], favs:[], hist:[], plan:null, custom:[],
-  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[], myIngs:[], theme:null, installHidden:false},
+  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[], myIngs:[], theme:null, installHidden:false, mealStyle:"riceLunch"},
   JSON.parse(localStorage.getItem(KEY)||"{}"));
 if(S.plan && S.plan.days && S.plan.days[0] && !("breakfast" in S.plan.days[0])) S.plan=null;   // old 2-meal plan
+if(!S.styleV){ S.plan=null; S.styleV=1; }   // re-plan once with the rice/roti rule
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 buildIngs();
 let mealF = defaultMeal(), typeF = "all", cuiF = "all", kQuery = "", aiQuery = "", fQuery = "";
@@ -676,7 +694,7 @@ $("cuiF").onclick=e=>{const b=e.target.closest("[data-cu]"); if(b){cuiF=b.datase
 function todayDishes(){ return all().filter(d=>allowed(d) && fitsMeal(d,mealF) && (typeF==="all"||d.t===typeF) && (cuiF==="all"||d.c===cuiF)); }
 function rank(list){
   return list.map(d=>{ const ds=daysSince(d.id);
-    return {d, score: missing(d).length*10 + issues(d).length*15 + (ds!==null&&ds<3?25:0) - (S.favs.includes(d.id)?3:0) + Math.random()};
+    return {d, score: missing(d).length*10 + issues(d).length*15 + (styleW(d,mealF==="L"?"lunch":mealF==="D"?"dinner":"breakfast")<1?6:0) + (ds!==null&&ds<3?25:0) - (S.favs.includes(d.id)?3:0) + Math.random()};
   }).sort((a,b)=>a.score-b.score).map(x=>x.d);
 }
 function renderToday(){
@@ -748,13 +766,14 @@ $("myIngForm").onsubmit=e=>{
 const LIMIT={chicken:4,mutton:2,fish:3,egg:2,veg:14};
 const NOLIMIT={chicken:7,mutton:7,fish:7,egg:7,veg:7};
 function poolFor(slot){ return all().filter(d=>allowed(d) && (slot==="breakfast"?d.m.includes("B"):d.m.includes("LD"))); }
-function pick(pool, used, counts, limits, avoidType, uses){
+function pick(pool, used, counts, limits, avoidType, uses, slot){
   let list = pool.filter(d=>!used.has(d.id) && counts[d.t]<limits[d.t] && !(avoidType && avoidType!=="veg" && d.t===avoidType));
   if(!list.length) list = pool.filter(d=>!used.has(d.id));
   if(!list.length && pool.length){ const min=Math.min(...pool.map(d=>uses[d.id]||0)); list=pool.filter(d=>(uses[d.id]||0)===min); }  // repeat least used
   if(!list.length) return null;
+  const fit = list.filter(d=>styleW(d,slot)>=1); if(fit.length) list = fit;   // rice/roti rule is strict when possible
   const w = list.map(d=>{ const m=missing(d).length; const ds=daysSince(d.id);
-    return (m===0?4:m===1?2.5:1) * (S.favs.includes(d.id)?2:1) * (ds!==null&&ds<3?0.3:1) * (issues(d).length?0.25:1); });
+    return (m===0?4:m===1?2.5:1) * (S.favs.includes(d.id)?2:1) * (ds!==null&&ds<3?0.3:1) * (issues(d).length?0.25:1) * styleW(d,slot); });
   let r=Math.random()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<list.length;i++){ r-=w[i]; if(r<=0) return list[i]; }
   return list[list.length-1];
@@ -765,9 +784,9 @@ function makePlan(){
   const take=d=>{ if(d){ used.add(d.id); uses[d.id]=(uses[d.id]||0)+1; } return d?d.id:null; };
   const days=[];
   for(let i=0;i<7;i++){
-    const b=pick(pB,used,bc,NOLIMIT,null,uses); take(b);
-    const l=pick(pLD,used,counts,LIMIT,null,uses); if(l) counts[l.t]++; take(l);
-    const dn=pick(pLD,used,counts,LIMIT,l&&l.t,uses); if(dn) counts[dn.t]++; take(dn);
+    const b=pick(pB,used,bc,NOLIMIT,null,uses,"breakfast"); take(b);
+    const l=pick(pLD,used,counts,LIMIT,null,uses,"lunch"); if(l) counts[l.t]++; take(l);
+    const dn=pick(pLD,used,counts,LIMIT,l&&l.t,uses,"dinner"); if(dn) counts[dn.t]++; take(dn);
     days.push({breakfast:b?b.id:null,lunch:l?l.id:null,dinner:dn?dn.id:null});
   }
   S.plan={start:iso(today0()),days}; save();
@@ -803,7 +822,7 @@ $("planBox").onclick=e=>{
   const oid = slot==="breakfast"?null:S.plan.days[i][slot==="lunch"?"dinner":"lunch"]; const other=oid&&byId(oid);
   const cur=S.plan.days[i][slot];
   const pool=poolFor(slot).filter(d=>d.id!==cur);
-  const n=pick(pool,used,counts,slot==="breakfast"?NOLIMIT:LIMIT,other&&other.t,uses);
+  const n=pick(pool,used,counts,slot==="breakfast"?NOLIMIT:LIMIT,other&&other.t,uses,slot);
   if(!n) return toast("No other dish matches your settings");
   S.plan.days[i][slot]=n.id; save(); renderWeek();
 };
@@ -848,6 +867,7 @@ function renderFamily(){
   $("healthF").innerHTML = Object.entries(HEALTH).map(([k,h])=>`<button class="pill ${S.health.includes(k)?"on":""}" data-hl="${k}">${S.health.includes(k)?"✓ ":""}${h.n}</button>`).join("");
   document.querySelectorAll("[data-hm]").forEach(b=>b.classList.toggle("on",b.dataset.hm===S.healthMode));
   $("healthTips").innerHTML = S.health.length ? `<div class="tips"><b>Cooking tips</b>${S.health.map(k=>`<div>• <b>${HEALTH[k].n}:</b> ${HEALTH[k].tip}</div>`).join("")}</div>` : "";
+  $("styleF").innerHTML = Object.entries(STYLES).map(([k,v])=>`<button class="pill ${S.mealStyle===k?"on":""}" data-ms="${k}">${v[0]}</button>`).join("");
   $("cuiPref").innerHTML = Object.entries(CUI).map(([k,n])=>`<button class="pill ${S.cuisines.includes(k)?"on":""}" data-cp="${k}">${S.cuisines.includes(k)?"✓ ":""}${n}</button>`).join("");
   $("avoidTags").innerHTML = Object.entries(STYLE).map(([k,n])=>`<button class="pill bad ${S.avoidTags.includes(k)?"on":""}" data-at="${k}">${S.avoidTags.includes(k)?"🚫 ":""}${n}</button>`).join("");
   $("avoidIngs").innerHTML = ingPills(aiQuery,new Set(S.avoidIngs),"ai","bad");
@@ -871,6 +891,7 @@ $("family").addEventListener("click",e=>{
   else if(ds.aw!=null){ S.avoidWords.splice(+ds.aw,1); }
   else if(ds.unhide){ S.hidden=S.hidden.filter(x=>x!==ds.unhide); }
   else if(ds.th){ setTheme(ds.th); return; }
+  else if(ds.ms){ S.mealStyle=ds.ms; S.plan=null; save(); renderFamily(); toast("Saved. The week plan will follow this."); return; }
   else if(ds.fi){ fSel.has(ds.fi)?fSel.delete(ds.fi):fSel.add(ds.fi); $("fIngs").innerHTML=ingPills(fQuery,fSel,"fi",""); return; }
   else if(ds.del){ S.custom=S.custom.filter(d=>d.id!==ds.del); dirty(); }
   else return;
