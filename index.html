@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HomeMate</title>
-<meta name="theme-color" content="#1f5e43">
+<meta name="theme-color" content="#6B2D5C">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,7 +14,22 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
   /* apply saved theme before paint (no flash) */
-  (function(){ try{ var s=JSON.parse(localStorage.getItem("what-to-cook-v1")||"{}"); var t=s.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"); document.documentElement.dataset.theme=t; }catch(e){ document.documentElement.dataset.theme="light"; } })();
+  var PALETTES={plum:["Plum","#6B2D5C"],indigo:["Indigo","#3F3D9E"],royal:["Royal blue","#1F4FBF"],navy:["Navy","#1E3A5F"],ocean:["Ocean blue","#0B6E99"],
+    purple:["Purple","#6A3FB5"],lavender:["Lavender","#6A5FC4"],mauve:["Mauve pink","#9C4F86"],slate:["Slate grey","#3D4A5C"],coffee:["Coffee brown","#5D4037"],green:["Original green","#1F5E43"]};
+  function hsl(hex){ var r=parseInt(hex.substr(1,2),16)/255,g=parseInt(hex.substr(3,2),16)/255,b=parseInt(hex.substr(5,2),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),h=0,s=0,l=(mx+mn)/2,d=mx-mn;
+    if(d){ s=l>.5?d/(2-mx-mn):d/(mx+mn); h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?(b-r)/d+2:(r-g)/d+4; h*=60; } return [Math.round(h),Math.round(s*100),Math.round(l*100)]; }
+  function applyPalette(key){
+    var p=PALETTES[key]||PALETTES.plum, c=hsl(p[1]), h=c[0], S=c[1], L=c[2], f=function(s,l){ return "hsl("+h+","+Math.round(Math.min(100,s))+"%,"+Math.round(l)+"%)"; };
+    var css="html:root{--main-dark:"+p[1]+";--main:"+f(S,L+9)+";--main-light:"+f(S*.85,L+24)+";--main-deep:"+f(S,Math.max(6,L-12))+";--main-soft:"+f(S*.55,94)+";--on-main:#fff;"+
+      "--bg:"+f(Math.min(S,30)*.6,96.5)+";--card2:"+f(Math.min(S,30)*.6,98.2)+";--line:"+f(Math.min(S,30)*.5,90)+";--ink:"+f(Math.min(S,30)*.6,12)+";--soft:"+f(Math.min(S,30)*.35,43)+";"+
+      "--top1:"+p[1]+";--top2:"+f(S,L+9)+";--glow:hsla("+h+","+S+"%,"+L+"%,.28)}"+
+      "html[data-theme=dark]{--main:"+f(Math.min(S,65),68)+";--main-dark:"+f(S*.6,20)+";--main-light:"+f(Math.min(S,60),55)+";--main-deep:"+f(S*.5,8)+";--main-soft:"+f(S*.4,17)+";--on-main:"+f(S*.5,8)+";"+
+      "--bg:"+f(Math.min(S,30)*.6,7)+";--card:"+f(Math.min(S,30)*.55,11)+";--card2:"+f(Math.min(S,30)*.5,13)+";--line:"+f(Math.min(S,30)*.45,19)+";--ink:"+f(Math.min(S,30)*.5,91)+";--soft:"+f(Math.min(S,30)*.3,61)+";"+
+      "--top1:"+f(S*.5,10)+";--top2:"+f(S*.5,18)+";--glow:rgba(0,0,0,.35)}";
+    var el=document.getElementById("pal"); if(!el){ el=document.createElement("style"); el.id="pal"; document.head.appendChild(el); } el.textContent=css;
+    return p[1];
+  }
+  (function(){ try{ var s=JSON.parse(localStorage.getItem("what-to-cook-v1")||"{}"); var t=s.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"); document.documentElement.dataset.theme=t; applyPalette(s.color); }catch(e){ document.documentElement.dataset.theme="light"; applyPalette(); } })();
 </script>
 <style>
   :root{
@@ -38,11 +53,12 @@
   button{font-family:inherit}
 
   /* ---------- top bar ---------- */
-  .top{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#1f5e43,#2e7d5b);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 0}
-  [data-theme=dark] .top{background:linear-gradient(135deg,#10281d,#173f2d)}
+  .top{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--top1),var(--top2));color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 0}
+
   .bar1{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:10px;padding-bottom:10px}
   .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:.2px}
-  .brand img{width:32px;height:32px;border-radius:9px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+  .brand .lg{width:32px;height:32px;border-radius:9px;box-shadow:0 0 0 1.5px rgba(255,255,255,.35),0 2px 8px rgba(0,0,0,.2)}
+  .flogo{display:inline-block;width:64px;height:64px} .flogo .lg{width:64px;height:64px;display:block;border-radius:18px;box-shadow:var(--shadow)}
   .sp{flex:1}
   .round{width:38px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer;display:grid;place-items:center;transition:transform .2s,background .2s}
   .round:active{transform:scale(.92)}
@@ -199,6 +215,9 @@
   .nrow .ib.on{background:var(--main);color:#fff}
   a.ib{text-decoration:none;color:inherit}
   .osm{font-size:11px;color:var(--soft);margin-top:8px}
+  .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:10px;margin-top:8px}
+  .sw{width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;font-size:18px;box-shadow:0 0 0 1px rgba(0,0,0,.08);transition:transform .15s}
+  .sw:active{transform:scale(.9)} .sw.on{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
   .loc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .loc b{font-size:16px} .loc .tag{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--main-soft);color:var(--main);font-weight:600}
   .loc .tag.guess{background:var(--warn-soft);color:var(--ink)}
@@ -223,7 +242,7 @@
 
   /* ---------- intro ---------- */
   #intro{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;
-    background:radial-gradient(circle at 50% 38%,#3a9a70 0%,#1f5e43 55%,#0f3324 100%);color:#fff;transition:opacity .6s ease,transform .6s ease,filter .6s ease}
+    background:radial-gradient(circle at 50% 38%,var(--main-light) 0%,var(--main-dark) 55%,var(--main-deep) 100%);color:#fff;transition:opacity .6s ease,transform .6s ease,filter .6s ease}
   #intro.out{opacity:0;transform:scale(1.08);filter:blur(6px);pointer-events:none}
   #intro .center{text-align:center;position:relative;z-index:2}
   #intro .ring{position:absolute;left:50%;top:50%;width:220px;height:220px;margin:-190px 0 0 -110px;border-radius:50%;border:2px solid rgba(255,255,255,.25);animation:ring 2.2s ease-out infinite}
@@ -256,7 +275,7 @@
   .fgrid button{background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink);font:inherit;animation:pop .5s cubic-bezier(.2,1.5,.4,1) both}
   .fgrid button:nth-child(1){animation-delay:.15s}.fgrid button:nth-child(2){animation-delay:.22s}.fgrid button:nth-child(3){animation-delay:.29s}
   .fgrid button:nth-child(4){animation-delay:.36s}.fgrid button:nth-child(5){animation-delay:.43s}.fgrid button:nth-child(6){animation-delay:.5s}
-  .fgrid i{width:68px;height:68px;border-radius:20px;background:linear-gradient(135deg,#1f5e43,#2e7d5b);display:grid;place-items:center;box-shadow:0 6px 18px rgba(31,94,67,.28);overflow:hidden;transition:transform .15s}
+  .fgrid i{width:68px;height:68px;border-radius:20px;background:linear-gradient(135deg,var(--top1),var(--top2));display:grid;place-items:center;box-shadow:0 6px 18px var(--glow);overflow:hidden;transition:transform .15s}
   .fgrid i svg{width:38px;height:38px} .fgrid i.img img{width:100%;height:100%;display:block}
   .fgrid button:active i{transform:scale(.92)}
   .fgrid b{font-size:13px;font-weight:600;line-height:1.25}
@@ -298,11 +317,11 @@
       <svg viewBox="0 0 120 120" fill="none">
         <rect x="79" y="22" width="10" height="20" fill="#fff"/>
         <path d="M60 14 L106 56 H94 V102 H26 V56 H14 Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
-        <g class="steam" stroke="#1f5e43" stroke-width="3.6" stroke-linecap="round">
+        <g class="steam" style="stroke:var(--main-dark)" stroke-width="3.6" stroke-linecap="round">
           <path d="M50 66 C46 60 54 54 50 46"/><path d="M60 66 C56 60 64 54 60 46"/><path d="M70 66 C66 60 74 54 70 46"/>
         </g>
-        <path d="M34 72 H86 A26 21 0 0 1 34 72 Z" fill="#1f5e43"/>
-        <rect x="52" y="91" width="16" height="4" rx="2" fill="#1f5e43"/>
+        <path d="M34 72 H86 A26 21 0 0 1 34 72 Z" style="fill:var(--main-dark)"/>
+        <rect x="52" y="91" width="16" height="4" rx="2" style="fill:var(--main-dark)"/>
       </svg>
     </div>
     <h1 id="introTitle">HomeMate</h1>
@@ -314,7 +333,7 @@
 
 <div class="top" id="top">
   <div class="bar1">
-    <div class="brand"><img src="icon-192.png" alt="">HomeMate</div>
+    <div class="brand"><svg class="lg" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" style="fill:var(--main-dark)"/><g transform="translate(9 9) scale(.85)"><rect x="79" y="22" width="10" height="20" fill="#fff"/><path d="M60 14 L106 56 H94 V102 H26 V56 H14 Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><g style="stroke:var(--main-dark)" stroke-width="3.6" stroke-linecap="round" fill="none"><path d="M50 66 C46 60 54 54 50 46"/><path d="M60 66 C56 60 64 54 60 46"/><path d="M70 66 C66 60 74 54 70 46"/></g><path d="M34 72 H86 A26 21 0 0 1 34 72 Z" style="fill:var(--main-dark)"/><rect x="52" y="91" width="16" height="4" rx="2" style="fill:var(--main-dark)"/></g></svg>HomeMate</div>
     <div class="sp"></div>
     <button class="round" id="themeBtn" title="Light / dark theme">🌙</button>
   </div>
@@ -330,11 +349,11 @@
 
 <div id="feat" aria-hidden="true">
   <div class="fwrap">
-    <img class="flogo" src="icon-192.png" alt="">
+    <span class="flogo"><svg class="lg" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" style="fill:var(--main-dark)"/><g transform="translate(9 9) scale(.85)"><rect x="79" y="22" width="10" height="20" fill="#fff"/><path d="M60 14 L106 56 H94 V102 H26 V56 H14 Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><g style="stroke:var(--main-dark)" stroke-width="3.6" stroke-linecap="round" fill="none"><path d="M50 66 C46 60 54 54 50 46"/><path d="M60 66 C56 60 64 54 60 46"/><path d="M70 66 C66 60 74 54 70 46"/></g><path d="M34 72 H86 A26 21 0 0 1 34 72 Z" style="fill:var(--main-dark)"/><rect x="52" y="91" width="16" height="4" rx="2" style="fill:var(--main-dark)"/></g></svg></span>
     <h2>HomeMate</h2>
     <div class="fgrid">
       <button data-go="today"><i><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="25" r="11"/><circle cx="24" cy="25" r="5" opacity=".6"/><path d="M7 10v8a3 3 0 0 0 3 3v17M10 10v8M13 10v8a3 3 0 0 1-3 3"/><path d="M41 38V10c-3 2-4 6-4 11h4"/></svg></i><b>Meal ideas</b></button>
-      <button data-go="kitchen"><i class="img"><img src="feat-kitchen.png" alt=""></i><b>Kitchen</b></button>
+      <button data-go="kitchen"><i><svg viewBox="0 0 48 48" fill="#fff"><g stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".9"><path d="M18 20c-2-3 2-5 0-9M24 20c-2-3 2-5 0-9M30 20c-2-3 2-5 0-9"/></g><path d="M7 24h34a17 14 0 0 1-34 0Z"/><rect x="19" y="37" width="10" height="3" rx="1.5"/></svg></i><b>Kitchen</b></button>
       <button data-go="week"><i><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="11" width="32" height="29" rx="5"/><path d="M8 20h32M17 7v7M31 7v7"/><path d="M15 27h4M23 27h4M31 27h2M15 33h4M23 33h4" stroke-width="3.4"/></svg></i><b>Meal plan</b></button>
       <button data-go="shop"><i><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h5l4.5 21h20L40 16H13"/><circle cx="19" cy="37" r="2.6"/><circle cx="33" cy="37" r="2.6"/></svg></i><b>Shopping &amp; bills</b></button>
       <button data-go="spends"><i><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 39V27M19 39V19M28 39V23M37 39V12"/><path d="M8 39h32" opacity=".6"/></svg></i><b>Track Spends</b></button>
@@ -520,6 +539,8 @@
       <div class="seg" id="themeSeg" style="max-width:300px;box-shadow:none;margin:8px 0 0">
         <button data-th="light">☀️ Light</button><button data-th="dark">🌙 Dark</button>
       </div>
+      <div class="sub" style="margin-top:16px">Colour</div>
+      <div class="swatches" id="colorPick"></div>
     </div>
 
     <div class="box" id="locBox">
@@ -718,7 +739,7 @@ function styleW(d,slot){
 /* ---------- State ---------- */
 const KEY = "what-to-cook-v1";
 const S = Object.assign({have:["onion","tomato","rice","atta","dal","eggs","potato","milk","curd"], favs:[], hist:[], plan:null, custom:[],
-  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[], myIngs:[], theme:null, installHidden:false, mealStyle:"riceLunch", planSpan:7, city:"", people:4, priceEdit:{}, bills:[], offers:[], shops:[], haveDate:{}, spends:[], lastBackup:"", citySrc:"", nearby:null},
+  health:[], healthMode:"warn", cuisines:[], avoidTags:[], avoidIngs:[], avoidWords:[], hidden:[], myIngs:[], theme:null, installHidden:false, mealStyle:"riceLunch", planSpan:7, city:"", people:4, priceEdit:{}, bills:[], offers:[], shops:[], haveDate:{}, spends:[], lastBackup:"", citySrc:"", nearby:null, color:"plum"},
   JSON.parse(localStorage.getItem(KEY)||"{}"));
 if(S.plan && S.plan.days && S.plan.days[0] && !("breakfast" in S.plan.days[0])) S.plan=null;   // old 2-meal plan
 if(!S.styleV){ S.plan=null; S.styleV=1; }   // re-plan once with the rice/roti rule
@@ -767,10 +788,13 @@ function applyTheme(){
   const t = S.theme || (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
   document.documentElement.dataset.theme=t;
   $("themeBtn").textContent = t==="dark" ? "☀️" : "🌙";
-  document.querySelector('meta[name="theme-color"]').content = t==="dark" ? "#10281d" : "#1f5e43";
+  const base=applyPalette(S.color);
+  document.querySelector('meta[name="theme-color"]').content = t==="dark" ? getComputedStyle(document.documentElement).getPropertyValue("--top1").trim()||"#111" : base;
+  const cp=$("colorPick"); if(cp) cp.innerHTML=Object.entries(PALETTES).map(([k,v])=>`<button class="sw ${(S.color||"plum")===k?"on":""}" data-color="${k}" style="background:${v[1]}" title="${v[0]}" aria-label="${v[0]}">${(S.color||"plum")===k?"✓":""}</button>`).join("");
   document.querySelectorAll("[data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===t));
 }
 function setTheme(t){ S.theme=t; save(); applyTheme(); }
+document.body.addEventListener("click",e=>{ const b=e.target.closest("[data-color]"); if(!b) return; S.color=b.dataset.color; save(); applyTheme(); toast(`🎨 ${PALETTES[S.color][0]}`); });
 $("themeBtn").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 
 /* ---------- Features screen (after intro, or tap the logo) ---------- */
@@ -1143,7 +1167,7 @@ function renderBudget(){
       <div class="tile"><span>To buy now</span><b>${money(shop)}</b><small>items not in Kitchen</small></div>
     </div>
     <div class="sub" style="margin-top:12px">Split by meal</div>
-    <div class="split"><i style="width:${pct("breakfast")}%;background:#7fc8a5"></i><i style="width:${pct("lunch")}%;background:var(--main)"></i><i style="width:${pct("dinner")}%;background:#1f5e43"></i></div>
+    <div class="split"><i style="width:${pct("breakfast")}%;background:var(--main-light)"></i><i style="width:${pct("lunch")}%;background:var(--main)"></i><i style="width:${pct("dinner")}%;background:var(--main-dark)"></i></div>
     <div class="meta" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px">
       <span>🌅 Breakfast ${pct("breakfast")}% · ${money(bySlot.breakfast/span)}/day</span><span>☀️ Lunch ${pct("lunch")}% · ${money(bySlot.lunch/span)}/day</span><span>🌙 Dinner ${pct("dinner")}% · ${money(bySlot.dinner/span)}/day</span>
     </div>
@@ -1500,7 +1524,7 @@ document.body.addEventListener("click",e=>{ if(e.target.closest("[data-goshop]")
 
 /* ---------- Spending tracker ---------- */
 const CATS = {
-  kitchen:["🥕","Kitchen / groceries","#2e7d5b"], household:["🧴","Household items","#4f86c6"], medical:["💊","Medical","#8a6bbf"],
+  kitchen:["🥕","Kitchen / groceries","#5b6bd6"], household:["🧴","Household items","#4f86c6"], medical:["💊","Medical","#8a6bbf"],
   fuel:["⛽","Fuel","#5a6b7b"], trips:["🚗","Family trips & outings","#2a9d8f"], fun:["🎬","Entertainment","#b07d9e"],
   dining:["🍽️","Eating out","#7fb069"], utilities:["💡","Bills & utilities","#3d5a80"], others:["📦","Others","#98a69d"],
 };
