@@ -238,6 +238,24 @@
   #intro .fl{position:absolute;font-size:30px;opacity:0;animation:floatIn 3s ease forwards;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}
   @keyframes floatIn{0%{opacity:0;transform:translateY(40px) scale(.3) rotate(-30deg)}30%{opacity:.95}100%{opacity:.9;transform:translateY(-20px) scale(1) rotate(10deg)}}
   #intro .skip{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:12.5px;color:rgba(255,255,255,.6)}
+  #feat{position:fixed;inset:0;z-index:99;background:var(--bg);display:none;place-items:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom));overflow:auto}
+  #feat.on{display:grid} #feat.out{animation:fadeOut .35s ease forwards}
+  #feat .fwrap{width:100%;max-width:420px;text-align:center}
+  #feat .flogo{width:64px;height:64px;border-radius:18px;box-shadow:var(--shadow);animation:pop .5s cubic-bezier(.2,1.5,.4,1) both}
+  #feat h2{text-align:center;justify-content:center;display:block;margin:10px 0 22px;font-size:24px;font-weight:800;color:var(--ink);animation:fadeUp .5s ease .1s both}
+  .fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}
+  .fgrid button{background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink);font:inherit;animation:pop .5s cubic-bezier(.2,1.5,.4,1) both}
+  .fgrid button:nth-child(1){animation-delay:.15s}.fgrid button:nth-child(2){animation-delay:.22s}.fgrid button:nth-child(3){animation-delay:.29s}
+  .fgrid button:nth-child(4){animation-delay:.36s}.fgrid button:nth-child(5){animation-delay:.43s}.fgrid button:nth-child(6){animation-delay:.5s}
+  .fgrid i{width:68px;height:68px;border-radius:20px;background:linear-gradient(135deg,#1f5e43,#2e7d5b);display:grid;place-items:center;box-shadow:0 6px 18px rgba(31,94,67,.28);overflow:hidden;transition:transform .15s}
+  .fgrid i svg{width:38px;height:38px} .fgrid i.img img{width:100%;height:100%;display:block}
+  .fgrid button:active i{transform:scale(.92)}
+  .fgrid b{font-size:13px;font-weight:600;line-height:1.25}
+  .fstart{margin-top:28px;width:100%;max-width:260px;padding:13px;font-size:15px;animation:fadeUp .5s ease .6s both}
+  @keyframes pop{from{opacity:0;transform:scale(.6) translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes fadeOut{to{opacity:0;transform:scale(1.03)}}
+  .brand{cursor:pointer}
+  @media (prefers-reduced-motion:reduce){#feat *{animation-duration:.01s!important;animation-delay:0s!important}}
   @media (prefers-reduced-motion:reduce){#intro *{animation-duration:.01s!important;animation-delay:0s!important}}
 
   /* ---------- phone ---------- */
@@ -269,11 +287,13 @@
   <div class="center">
     <div class="logo">
       <svg viewBox="0 0 120 120" fill="none">
-        <g class="steam" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9">
-          <path d="M46 48 C38 38 54 30 46 18"/><path d="M60 48 C52 38 68 30 60 18"/><path d="M74 48 C66 38 82 30 74 18"/>
+        <rect x="79" y="22" width="10" height="20" fill="#fff"/>
+        <path d="M60 14 L106 56 H94 V102 H26 V56 H14 Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+        <g class="steam" stroke="#1f5e43" stroke-width="3.6" stroke-linecap="round">
+          <path d="M50 66 C46 60 54 54 50 46"/><path d="M60 66 C56 60 64 54 60 46"/><path d="M70 66 C66 60 74 54 70 46"/>
         </g>
-        <path d="M16 58 H104 A44 38 0 0 1 16 58 Z" fill="#fff"/>
-        <rect x="46" y="93" width="28" height="7" rx="3.5" fill="#fff"/>
+        <path d="M34 72 H86 A26 21 0 0 1 34 72 Z" fill="#1f5e43"/>
+        <rect x="52" y="91" width="16" height="4" rx="2" fill="#1f5e43"/>
       </svg>
     </div>
     <h1 id="introTitle">HomeMate</h1>
@@ -297,6 +317,22 @@
     <button data-t="spends"><span class="ic">💳</span>Spends</button>
     <button data-t="family"><span class="ic">👪</span>Family</button>
   </nav>
+</div>
+
+<div id="feat" aria-hidden="true">
+  <div class="fwrap">
+    <img class="flogo" src="icon-192.png" alt="">
+    <h2>HomeMate</h2>
+    <div class="fgrid">
+      <button data-go="today"><i><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="25" r="11"/><circle cx="24" cy="25" r="5" opacity=".6"/><path d="M7 10v8a3 3 0 0 0 3 3v17M10 10v8M13 10v8a3 3 0 0 1-3 3"/><path d="M41 38V10c-3 2-4 6-4 11h4"/></svg></i><b>Meal ideas</b></button>
+      <button data-go="kitchen"><i class="img"><img src="feat-kitchen.png" alt=""></i><b>Kitchen</b></button>
+      <button data-go="week"><i><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="11" width="32" height="29" rx="5"/><path d="M8 20h32M17 7v7M31 7v7"/><path d="M15 27h4M23 27h4M31 27h2M15 33h4M23 33h4" stroke-width="3.4"/></svg></i><b>Meal plan</b></button>
+      <button data-go="shop"><i><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h5l4.5 21h20L40 16H13"/><circle cx="19" cy="37" r="2.6"/><circle cx="33" cy="37" r="2.6"/></svg></i><b>Shopping &amp; bills</b></button>
+      <button data-go="spends"><i><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 39V27M19 39V19M28 39V23M37 39V12"/><path d="M8 39h32" opacity=".6"/></svg></i><b>Track Spends</b></button>
+      <button data-go="family"><i><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 40S8 30 8 19a8 8 0 0 1 16-3 8 8 0 0 1 16 3c0 11-16 21-16 21Z"/><path d="M14 23h6l2-4 4 8 2-4h6"/></svg></i><b>Family health</b></button>
+    </div>
+    <button class="btn fstart" data-go="today">Start</button>
+  </div>
 </div>
 
 <main>
@@ -721,12 +757,19 @@ function applyTheme(){
 function setTheme(t){ S.theme=t; save(); applyTheme(); }
 $("themeBtn").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 
+/* ---------- Features screen (after intro, or tap the logo) ---------- */
+function showFeat(){ const f=$("feat"); f.classList.remove("out"); f.classList.add("on"); f.setAttribute("aria-hidden","false"); }
+function hideFeat(){ const f=$("feat"); f.classList.add("out"); setTimeout(()=>{ f.classList.remove("on","out"); f.setAttribute("aria-hidden","true"); },330); }
+$("feat").addEventListener("click",e=>{ const b=e.target.closest("[data-go]"); if(!b) return; document.querySelector(`nav [data-t="${b.dataset.go}"]`).click(); window.scrollTo(0,0); hideFeat(); });
+document.querySelector(".top .brand").addEventListener("click",showFeat);
+
 /* ---------- Intro ---------- */
 (function intro(){
   const el=$("intro");
   if(sessionStorage.getItem("wtc-intro")){ el.remove(); return; }
   sessionStorage.setItem("wtc-intro","1");
   const t=$("introTitle"); t.innerHTML=[...t.textContent].map((c,i)=>`<span style="animation-delay:${.55+i*.055}s">${c===" "?"&nbsp;":c}</span>`).join("");
+  showFeat();
   let done=false; const end=()=>{ if(done) return; done=true; el.classList.add("out"); setTimeout(()=>el.remove(),650); };
   el.addEventListener("click",end); setTimeout(end,3000);
 })();
